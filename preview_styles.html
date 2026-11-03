@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="th" data-style="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Interactive Art Direction Preview — 3 Styles Comparison</title>
+<!-- Google Fonts for all 3 styles -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<!-- KaTeX for Math equations -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+
+<style>
+/* ========================================================
+   STYLE 1: ACADEMIC EDITORIAL (DeepMind / Nature Journal)
+   Warm ivory, Oxford maroon/navy, STIX Two / Newsreader serif
+   ======================================================== */
+html[data-style="1"] {
+  --canvas: #fcfbf9;
+  --surface: #ffffff;
+  --surface-alt: #f7f5f0;
+  --border: #e3dfd7;
+  --border-strong: #9c9488;
+  --text-main: #14171a;
+  --text-muted: #4a5157;
+  --text-subtle: #7a8288;
+  --accent: #8b1e1e; /* Oxford Crimson */
+  --accent-light: #fae8e8;
+  --primary: #1e3a8a; /* Deep Navy */
+  --font-display: 'STIX Two Text', 'Cinzel', serif;
+  --font-body: 'Newsreader', 'STIX Two Text', serif;
+  --font-ui: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --radius: 3px;
+  --shadow: 0 4px 12px rgba(20,23,26,0.06);
+  --tag: "🏛️ สไตล์ 1: Academic Editorial (DeepMind / Nature Journal)";
+}
+
+/* ========================================================
+   STYLE 2: DEEPTECH SCIENTIFIC STUDIO (Modern Lab / Observable)
+   Crisp pure white, Slate 900, Hairline grids, Cobalt & Emerald
+   ======================================================== */
+html[data-style="2"] {
+  --canvas: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --border: #cbd5e1;
+  --border-strong: #64748b;
+  --text-main: #0f172a;
+  --text-muted: #334155;
+  --text-subtle: #64748b;
+  --accent: #2563eb; /* Cobalt Blue */
+  --accent-light: #eff6ff;
+  --primary: #0f172a; /* Slate 900 */
+  --font-display: 'Plus Jakarta Sans', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-ui: 'Plus Jakarta Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --radius: 8px;
+  --shadow: 0 10px 25px -5px rgba(15,23,42,0.08);
+  --tag: "🔬 สไตล์ 2: DeepTech Scientific Studio (Modern Lab / Observable)";
+}
+
+/* ========================================================
+   STYLE 3: TECHNICAL MONOGRAPH (Archival Blueprint / CAD)
+   Technical parchment, Dark steel, Drafting ochre, Technical grid
+   ======================================================== */
+html[data-style="3"] {
+  --canvas: #f1f4f8;
+  --surface: #ffffff;
+  --surface-alt: #e9eef4;
+  --border: #b8c5d6;
+  --border-strong: #475569;
+  --text-main: #090d16;
+  --text-muted: #2d3748;
+  --text-subtle: #64748b;
+  --accent: #d97706; /* Drafting Amber */
+  --accent-light: #fef3c7;
+  --primary: #0284c7; /* Blueprint Cyan */
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'EB Garamond', serif;
+  --font-ui: 'Space Grotesk', sans-serif;
+  --font-mono: 'Fira Code', monospace;
+  --radius: 0px;
+  --shadow: 4px 4px 0px rgba(9,13,22,0.12);
+  --tag: "📐 สไตล์ 3: Technical Monograph (Archival Engineering Blueprint)";
+}
+
+/* RESET & BASE */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--canvas);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.6;
+  transition: background 0.25s ease, color 0.25s ease;
+  padding-bottom: 80px;
+}
+
+/* TOP FLOATING STYLE SWITCHER BAR */
+.switcher-bar {
+  position: sticky;
+  top: 0;
+  z-index: 999;
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  padding: 12px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.switcher-label {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.switcher-label strong {
+  color: #f8fafc;
+  font-weight: 700;
+}
+.switcher-buttons {
+  display: flex;
+  gap: 8px;
+}
+.btn-style {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.05);
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-style:hover {
+  background: rgba(255,255,255,0.15);
+  color: #fff;
+}
+.btn-style.active {
+  background: #2563eb;
+  border-color: #3b82f6;
+  color: #fff;
+  box-shadow: 0 0 12px rgba(37,99,235,0.5);
+}
+
+/* ACTIVE STYLE INFO BANNER */
+.style-info-banner {
+  max-width: 1200px;
+  margin: 20px auto;
+  padding: 16px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.style-info-banner h2 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--text-main);
+  margin-bottom: 2px;
+}
+.style-info-banner p {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.palette-preview {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.color-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(0,0,0,0.15);
+}
+
+/* PREVIEW WORKSPACE */
+.workspace {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* COMPONENT 1: HEADER & APP NAVIGATION */
+.comp-header {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.comp-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 28px;
+  border-bottom: 1px solid var(--border);
+}
+.brand-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-badge {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  background: var(--accent-light);
+  color: var(--accent);
+  padding: 2px 8px;
+  border-radius: 9999px;
+  letter-spacing: 0.5px;
+}
+.nav-tabs {
+  display: flex;
+  padding: 0 28px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+  gap: 4px;
+}
+.tab-item {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 12px 18px;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.tab-item.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  background: var(--surface);
+}
+
+/* COMPONENT 2: HERO SECTION (OBSERVABLE / DEEPMIND STYLE) */
+.comp-hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 36px 40px;
+  box-shadow: var(--shadow);
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 36px;
+  align-items: center;
+}
+.hero-text h1 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text-main);
+  margin-bottom: 12px;
+  letter-spacing: -0.5px;
+}
+.hero-text p {
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+.hero-actions {
+  display: flex;
+  gap: 12px;
+}
+.btn-main {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 20px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+.btn-sub {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 18px;
+  background: var(--surface-alt);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.hero-spec-card {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.spec-row {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--border);
+}
+.spec-row span { color: var(--text-muted); }
+.spec-row strong { font-family: var(--font-mono); color: var(--text-main); }
+
+/* COMPONENT 3: 2-COLUMN ANALYSIS WORKBENCH */
+.comp-workbench {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 24px;
+}
+.side-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.card-head {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-main);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.input-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.input-field label {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.input-field input, .input-field select {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-main);
+}
+
+/* ORIGINLAB HUB PREVIEW */
+.origin-preview-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.origin-preview-box h4 {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.badge-origin {
+  font-size: 10px;
+  font-weight: 700;
+  background: #1e3a8a;
+  color: #fff;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.origin-preview-box p {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+.btn-origin {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-main);
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  text-align: left;
+}
+
+/* COMPONENT 4: PUBLICATION REPORT SHEET PREVIEW */
+.comp-report-preview {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px 36px;
+  box-shadow: var(--shadow);
+}
+.report-paper-inner {
+  border: 1px solid #d1d5db;
+  padding: 40px;
+  background: #ffffff;
+  color: #111827;
+  font-family: 'Times New Roman', 'STIX Two Text', serif;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+}
+.paper-title {
+  text-align: center;
+  font-size: 17pt;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.paper-sub {
+  text-align: center;
+  font-size: 11pt;
+  font-style: italic;
+  color: #4b5563;
+  margin-bottom: 20px;
+  border-bottom: 2px solid #111827;
+  padding-bottom: 12px;
+}
+.math-box {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  padding: 10px 16px;
+  margin: 12px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.math-expr {
+  font-size: 13pt;
+  font-family: 'Times New Roman', serif;
+}
+.math-eq-num {
+  font-size: 10pt;
+  color: #6b7280;
+}
+.paper-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+  font-size: 9.5pt;
+}
+.paper-table th, .paper-table td {
+  border: 1px solid #4b5563;
+  padding: 5px 8px;
+  text-align: center;
+}
+.paper-table th {
+  background: #f3f4f6;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<!-- TOP FLOATING SWITCHER -->
+<div class="switcher-bar">
+  <div class="switcher-label">
+    <span>🎨 <strong>STEP 3 INTERACTIVE PREVIEW:</strong> คลิกสลับดูความแตกต่าง 3 สไตล์สดๆ</span>
+  </div>
+  <div class="switcher-buttons">
+    <button class="btn-style active" data-s="1">🏛️ สไตล์ 1: Academic Editorial</button>
+    <button class="btn-style" data-s="2">🔬 สไตล์ 2: DeepTech Studio</button>
+    <button class="btn-style" data-s="3">📐 สไตล์ 3: Technical Monograph</button>
+  </div>
+</div>
+
+<!-- INFO BANNER -->
+<div class="style-info-banner">
+  <div>
+    <h2 id="bannerTitle">🏛️ สไตล์ 1: Academic Editorial (DeepMind / Nature Journal)</h2>
+    <p id="bannerDesc">เน้นความสง่างามวิชาการระดับโลก โทนสีงาช้างอุ่นตัด Oxford Crimson & Navy พร้อมฟอนต์ Serif คลาสสิกทรงคุณค่า</p>
+  </div>
+  <div class="palette-preview" id="bannerPalette">
+    <!-- Generated by JS -->
+  </div>
+</div>
+
+<!-- WORKSPACE PREVIEW -->
+<div class="workspace">
+
+  <!-- Component 1: Header & Tabs -->
+  <div class="comp-header">
+    <div class="comp-header-top">
+      <div class="brand-title">
+        <span>P-Y Curve Pro</span>
+        <span class="brand-badge">Academic &amp; Research</span>
+      </div>
+      <div style="font-family:var(--font-ui);font-size:12px;color:var(--text-muted)">
+        📁 Active File: <strong>TR-All-YX-X0.0MLR.xlsx (TS-ALL)</strong>
+      </div>
+    </div>
+    <div class="nav-tabs">
+      <div class="tab-item">1. ข้อมูลนำเข้า &amp; Setup</div>
+      <div class="tab-item active">2. พฤติกรรมเสา &amp; Mechanics</div>
+      <div class="tab-item">3. กราฟ P-Y &amp; OriginLab Hub</div>
+      <div class="tab-item">4. รายงานวิธีคำนวณละเอียด (A4)</div>
+    </div>
+  </div>
+
+  <!-- Component 2: Academic Hero -->
+  <div class="comp-hero">
+    <div class="hero-text">
+      <h1>Bi-Directional Lateral Pile Mechanics &amp; Non-linear P-Y Spring Analysis</h1>
+      <p>
+        ระบบวิเคราะห์เสาเข็มรับแรงด้านข้างสำหรับงานวิจัยและวิทยานิพนธ์ระดับปริญญาโท-เอก ประมวลผลจากสัญญาณ Strain Gauge 
+        ตามทฤษฎีคาน Euler-Bernoulli บนฐานยืดหยุ่น ($E_p = 65\text{ GPa}, I_p = 2.536\times 10^{-8}\text{ m}^4$) พร้อมสร้าง Technical Calculation Report มาตรฐานการตีพิมพ์สากล
+      </p>
+      <div class="hero-actions">
+        <button class="btn-main">⚡ วิเคราะห์ชุดข้อมูลตัวอย่าง (1,067 แถว)</button>
+        <button class="btn-sub">📥 อัปโหลดผลการทดสอบ (.xlsx / .csv)</button>
+      </div>
+    </div>
+    <div class="hero-spec-card">
+      <div style="font-family:var(--font-ui);font-weight:700;font-size:13px;color:var(--text-main);margin-bottom:4px">
+        📊 Experimental Configuration
+      </div>
+      <div class="spec-row"><span>Material Grade</span><strong>Alloy 6061-T6</strong></div>
+      <div class="spec-row"><span>Elastic Modulus (E)</span><strong>65.0 GPa</strong></div>
+      <div class="spec-row"><span>Flexural Rigidity (EI)</span><strong>1,648.4 N·m²</strong></div>
+      <div class="spec-row"><span>Calibration Factor (CF)</span><strong>0.07353 N·m/µε</strong></div>
+      <div class="spec-row"><span>Embedded Length (L)</span><strong>0.90 m</strong></div>
+    </div>
+  </div>
+
+  <!-- Component 3: Workbench & OriginLab Hub -->
+  <div class="comp-workbench">
+    <div class="side-card">
+      <div class="card-head">⚙️ Parameter &amp; Boundary Tuning</div>
+      
+      <div class="input-field">
+        <label>Young's Modulus E (GPa)</label>
+        <input type="number" value="65" readonly>
+      </div>
+
+      <div class="input-field">
+        <label>Moment Fitting Method</label>
+        <select>
+          <option>Polynomial (Least Squares ดีกรี 5)</option>
+          <option>Cubic Spline (ผ่านทุกจุด)</option>
+        </select>
+      </div>
+
+      <div class="input-field">
+        <label>Boundary Conditions (ผิวดิน z = 0)</label>
+        <div style="font-family:var(--font-ui);font-size:12px;color:var(--text-muted);display:flex;flex-direction:column;gap:4px">
+          <div>☑ M(0) = F · e (15.44 N·m)</div>
+          <div>☑ V(0) = F (441.20 N)</div>
+          <div>☑ p(0) = 0 (ทรายผิวดิน)</div>
+        </div>
+      </div>
+
+      <!-- OriginLab Hub Preview -->
+      <div class="origin-preview-box">
+        <h4>
+          <span>📊 OriginLab Export Center</span>
+          <span class="badge-origin">Ready</span>
+        </h4>
+        <p>โครงสร้าง 3 Header Rows (Long Name, Units, Comments) ลากไฟล์วางลงเวิร์กชีต OriginLab ได้ทันที</p>
+        <button class="btn-origin">📥 Export Profiles (z, M, V, p, y).csv</button>
+        <button class="btn-origin">📥 Export P-Y Curves (y vs p).csv</button>
+        <button class="btn-origin">📋 คัดลอกสมการ LaTeX ลง Overleaf</button>
+      </div>
+    </div>
+
+    <!-- Component 4: Formal Academic Calculation Report Preview -->
+    <div class="comp-report-preview">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div class="card-head" style="border:none;padding:0">📑 Calculation Report Sheet Preview (A4 Standard)</div>
+        <button class="btn-sub" style="font-size:12px;padding:6px 12px">🖨️ Print / Save as PDF</button>
+      </div>
+
+      <div class="report-paper-inner">
+        <div class="paper-title">Technical Calculation &amp; Mechanics Derivation Report</div>
+        <div class="paper-sub">LATERAL PILE MECHANICS AND NON-LINEAR P-Y CURVE EXTRACTION</div>
+
+        <p style="font-weight:bold;margin-bottom:6px">1. Section Properties and Governing Bending Stiffness</p>
+        <p style="font-size:10pt;color:#374151;margin-bottom:8px">
+          From experimental measurements (Table 3.2), the model pile dimensions are $D_o = 0.0305\text{ m}$, $t = 0.0031\text{ m}$, and $E_p = 65\text{ GPa}$. 
+          The flexural rigidity $E_p I_p$ is derived as:
+        </p>
+
+        <div class="math-box">
+          <div class="math-expr">
+            $$E_p I_p = (6.50 \times 10^{10}\text{ N/m}^2) \times (2.536 \times 10^{-8}\text{ m}^4) = 1,648.4\text{ N}\cdot\text{m}^2$$
+          </div>
+          <div class="math-eq-num">(Eq. 1)</div>
+        </div>
+
+        <p style="font-weight:bold;margin-top:16px;margin-bottom:6px">2. Moment Fitting with Imposed Boundary Conditions (Target F = 441.20 N)</p>
+        <div class="math-box">
+          <div class="math-expr">
+            $$M(z) = 15.44 + 441.20z - 3,215.4z^3 + 5,120.8z^4 - 2,410.1z^5 \quad (R^2 = 0.9989)$$
+          </div>
+          <div class="math-eq-num">(Eq. 2)</div>
+        </div>
+
+        <p style="font-weight:bold;margin-top:16px;margin-bottom:6px">3. Summary of Derived Non-linear P-Y Springs (Hyperbolic Model)</p>
+        <table class="paper-table">
+          <thead>
+            <tr>
+              <th>Depth z (m)</th>
+              <th>k_ini (kN/m/mm)</th>
+              <th>pu (kN/m)</th>
+              <th>Hyperbolic R²</th>
+              <th>Governing Equation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>0.10</td><td>1.632</td><td>1.667</td><td>0.9764</td><td>p = y / (0.6127 + 0.5998y)</td></tr>
+            <tr><td>0.20</td><td>2.818</td><td>2.386</td><td>0.9636</td><td>p = y / (0.3548 + 0.4191y)</td></tr>
+            <tr><td>0.30</td><td>3.263</td><td>2.439</td><td>0.9673</td><td>p = y / (0.3064 + 0.4100y)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const STYLES = {
+  1: {
+    title: "🏛️ สไตล์ 1: Academic Editorial (DeepMind / Nature Journal)",
+    desc: "เน้นความสง่างามวิชาการระดับโลก โทนสีงาช้างอุ่นตัด Oxford Crimson & Navy พร้อมฟอนต์ Serif คลาสสิกทรงคุณค่า",
+    palette: ["#FCFBF9", "#14171A", "#8B1E1E", "#1E3A8A"]
+  },
+  2: {
+    title: "🔬 สไตล์ 2: DeepTech Scientific Studio (Modern Lab / Observable)",
+    desc: "สไตล์แล็บวิจัยสมัยใหม่ คมกริบ ไฮเทคแบบมีคลาส ไร้เงาฟุ้งแบบ AI-slop โฟกัสข้อมูลและสมการแบบ Ultra-sharp",
+    palette: ["#F8FAFC", "#0F172A", "#2563EB", "#059669"]
+  },
+  3: {
+    title: "📐 สไตล์ 3: Technical Monograph (Archival Engineering Blueprint)",
+    desc: "สไตล์สมุดบันทึกการคำนวณวิศวกรรมชั้นครู โทนกระดาษ Blueprint มีเส้นกริดประณีต ฟอนต์ Space Grotesk + Garamond",
+    palette: ["#F1F4F8", "#090D16", "#D97706", "#0284C7"]
+  }
+};
+
+function updateStyle(styleId) {
+  document.documentElement.setAttribute('data-style', styleId);
+  document.querySelectorAll('.btn-style').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-s') === String(styleId));
+  });
+  
+  const info = STYLES[styleId];
+  document.getElementById('bannerTitle').textContent = info.title;
+  document.getElementById('bannerDesc').textContent = info.desc;
+  
+  const palBox = document.getElementById('bannerPalette');
+  palBox.innerHTML = '';
+  info.palette.forEach(c => {
+    const dot = document.createElement('div');
+    dot.className = 'color-dot';
+    dot.style.background = c;
+    dot.title = c;
+    palBox.appendChild(dot);
+  });
+}
+
+document.querySelectorAll('.btn-style').forEach(btn => {
+  btn.addEventListener('click', () => {
+    updateStyle(Number(btn.getAttribute('data-s')));
+  });
+});
+
+// Initial
+updateStyle(1);
+</script>
+</body>
+</html>

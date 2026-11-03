@@ -1,0 +1,597 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #fbf9f5;
+  --panel: #ffffff;
+  --panel-alt: #f8f5ee;
+  --sunk: #f4efe6;
+  --fg: #1a202c;
+  --muted: #5c6470;
+  --line: #e2d9ce;
+  --accent: #800020;         /* Deep Academic Crimson */
+  --accent-soft: #fbf0f2;
+  --accent-hover: #5e0018;
+  --cambridge: #0a3143;      /* Cambridge Navy */
+  --cambridge-soft: #e8f0f4;
+  --warn: #9a5b00;
+  --warn-soft: #fff3dc;
+  --bad: #a3262a;
+  --bad-soft: #fde8e8;
+  --ground: #7a5830;
+  --font-serif: "Newsreader", "Source Serif 4", Georgia, serif;
+  --font-body: "Instrument Sans", "IBM Plex Sans Thai", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Tooltip box */
+#tipBox {
+  position: fixed;
+  z-index: 50;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+  padding: 10px 12px 6px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  pointer-events: none;
+}
+#tipBox b {
+  display: block;
+  font-size: 13.5px;
+  margin-bottom: 6px;
+  color: var(--accent);
+  font-weight: 600;
+}
+#tipBox div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 8px;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+#tipBox span {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+#tipBox p {
+  margin: 0;
+}
+
+/* Section 0 figure styling */
+.figs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 900px) {
+  .figs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.fig {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+}
+.figimg {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.figimg svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 560px;
+}
+.fig .mk line {
+  stroke: var(--cambridge);
+  stroke-width: 3;
+}
+.fig .mk .tgt {
+  fill: #fff;
+  stroke: var(--cambridge);
+  stroke-width: 4;
+}
+.fig .mk rect {
+  fill: var(--cambridge);
+  stroke: #fff;
+  stroke-width: 3;
+}
+.fig .mk text {
+  fill: #fff;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-anchor: middle;
+}
+.fig .mk {
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.fig .mk.on rect,
+.fig .mk.on .tgt {
+  fill: var(--accent);
+}
+.fig .mk.on line {
+  stroke: var(--accent);
+}
+.fig .mk.on .tgt {
+  fill: #fff;
+  stroke: var(--accent);
+}
+.fig figcaption {
+  padding: 8px 12px 2px;
+  display: flex;
+  flex-direction: column;
+}
+.fig figcaption b {
+  font-size: 14px;
+  color: var(--cambridge);
+}
+.fig figcaption small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.fig ul.leg {
+  list-style: none;
+  margin: 6px 0 8px;
+  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fig ul.leg li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  font-size: 12px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+.fig ul.leg li:hover,
+.fig ul.leg li.on {
+  background: var(--accent-soft);
+}
+.fig ul.leg li small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* Pills and Badges */
+.pill {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--sunk);
+  color: var(--cambridge);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+.pill:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--cambridge-soft);
+  color: var(--cambridge);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Summary table */
+.sumtbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  margin-top: 10px;
+}
+.sumtbl th,
+.sumtbl td {
+  border: 1px solid var(--line);
+  padding: 7px 10px;
+  text-align: left;
+}
+.sumtbl th {
+  background: var(--sunk);
+  color: var(--cambridge);
+  font-weight: 600;
+}
+.sumtbl td.v {
+  font-family: var(--font-mono);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Gauge rows in sidebar */
+.g {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 75px;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.g.off {
+  opacity: 0.45;
+}
+.g span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.g span i {
+  display: inline-block;
+  width: 18px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+.g input[type="number"] {
+  width: 100%;
+  padding: 2px 6px;
+  font-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--panel);
+  font-family: var(--font-mono);
+}
+
+/* Info Tooltip Icon */
+.tip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--sunk);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  cursor: pointer;
+  margin-left: 5px;
+  user-select: none;
+  transition: all 0.15s ease;
+}
+.tip-icon:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ==================== ACADEMIC PUBLICATION REPORT (A4 MULTI-PAGE) ==================== */
+.report-toolbar {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px 20px;
+  margin-bottom: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.report-page-sheet {
+  background: #ffffff;
+  color: #111827;
+  font-family: "Times New Roman", "STIX Two Text", "Newsreader", Georgia, serif;
+  font-size: 10.5pt;
+  line-height: 1.55;
+  max-width: 900px;
+  min-height: 1180px;
+  margin: 0 auto 36px auto;
+  padding: 45px 55px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.report-page-sheet:hover {
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.11);
+}
+
+[data-theme="dark"] .report-page-sheet {
+  background: #ffffff;
+  color: #111827; /* Strict white paper for academic reading */
+}
+
+.page-running-header {
+  border-bottom: 1px solid #d1d5db;
+  padding-bottom: 8px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 8.5pt;
+  font-family: var(--font-body);
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.page-running-footer {
+  border-top: 1px solid #d1d5db;
+  padding-top: 8px;
+  margin-top: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 8.5pt;
+  font-family: var(--font-body);
+  color: #6b7280;
+}
+
+.page-badge {
+  font-family: var(--font-mono);
+  font-size: 8pt;
+  font-weight: 600;
+  color: var(--cambridge);
+  background: #f3f4f6;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid #e5e7eb;
+}
+
+.rep-header {
+  text-align: center;
+  border-bottom: 2px solid #111827;
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+}
+
+.rep-header h1 {
+  font-family: "Times New Roman", "STIX Two Text", "Newsreader", Georgia, serif;
+  font-size: 16pt;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  color: #000;
+}
+
+.rep-header h2 {
+  font-family: "Times New Roman", "STIX Two Text", "Newsreader", Georgia, serif;
+  font-size: 11pt;
+  font-weight: normal;
+  font-style: italic;
+  color: #374151;
+  margin-bottom: 12px;
+}
+
+.rep-meta-box {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 24px;
+  font-size: 9.5pt;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  padding: 10px 14px;
+  text-align: left;
+}
+
+.rep-meta-box p {
+  margin: 0;
+}
+
+.rep-sec {
+  margin-bottom: 22px;
+}
+
+.rep-sec h3 {
+  font-family: "Times New Roman", "STIX Two Text", "Newsreader", Georgia, serif;
+  font-size: 12pt;
+  font-weight: bold;
+  color: #000;
+  border-bottom: 1px solid #9ca3af;
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+}
+
+.rep-sec p {
+  margin-bottom: 8px;
+  text-align: justify;
+}
+
+.eq-block {
+  margin: 10px 0;
+  padding: 7px 16px;
+  background: #fafafa;
+  border: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.eq-math {
+  flex: 1;
+  text-align: center;
+  font-size: 11.5pt;
+}
+
+.eq-num {
+  font-size: 9.5pt;
+  font-family: "Times New Roman", "STIX Two Text", "Newsreader", Georgia, serif;
+  color: #4b5563;
+  margin-left: 12px;
+}
+
+.rep-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 9pt;
+}
+
+.rep-table th,
+.rep-table td {
+  border: 1px solid #4b5563;
+  padding: 4px 7px;
+  text-align: center;
+}
+
+.rep-table th {
+  background: #f3f4f6;
+  font-weight: bold;
+  color: #000;
+}
+
+/* PRINT MEDIA QUERY FOR HIGH-PRECISION A4 PDF PAGINATION (EXACTLY 4 PAGES) */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm 12mm 10mm 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 9pt !important;
+    line-height: 1.35 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  header,
+  nav,
+  .report-toolbar,
+  .no-print,
+  button,
+  .tip-icon {
+    display: none !important;
+  }
+  main,
+  .report-container,
+  .space-y-6,
+  .pb-16 {
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  .report-page-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    min-height: auto !important;
+    height: auto !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+  .report-page-sheet:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+  .page-running-header {
+    margin-bottom: 8px !important;
+    padding-bottom: 4px !important;
+    font-size: 7.5pt !important;
+  }
+  .page-running-footer {
+    margin-top: 10px !important;
+    padding-top: 4px !important;
+    font-size: 7.5pt !important;
+  }
+  .rep-header {
+    margin-bottom: 10px !important;
+    padding-bottom: 8px !important;
+  }
+  .rep-header h1 {
+    font-size: 13pt !important;
+    margin-bottom: 2px !important;
+  }
+  .rep-header h2 {
+    font-size: 9.5pt !important;
+    margin-bottom: 6px !important;
+  }
+  .rep-meta-box {
+    padding: 5px 8px !important;
+    font-size: 8pt !important;
+    gap: 2px 14px !important;
+  }
+  .rep-sec {
+    margin-bottom: 10px !important;
+  }
+  .rep-sec h3 {
+    font-size: 10pt !important;
+    padding-bottom: 2px !important;
+    margin-bottom: 4px !important;
+  }
+  .rep-sec p {
+    margin-bottom: 3px !important;
+  }
+  .eq-block {
+    margin: 4px 0 !important;
+    padding: 3px 8px !important;
+  }
+  .eq-math {
+    font-size: 9.5pt !important;
+  }
+  .eq-num {
+    font-size: 8pt !important;
+  }
+  .rep-table {
+    margin: 4px 0 !important;
+    font-size: 7.5pt !important;
+  }
+  .rep-table th,
+  .rep-table td {
+    padding: 2px 3.5px !important;
+  }
+  table,
+  .eq-block,
+  .rep-meta-box,
+  tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  h1,
+  h2,
+  h3 {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+}
