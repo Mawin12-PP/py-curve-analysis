@@ -250,7 +250,7 @@ body {
 .sumtbl td {
   border: 1px solid var(--line);
   padding: 7px 10px;
-  text-align: left;
+  text-align: center;
 }
 .sumtbl th {
   background: var(--sunk);
@@ -261,6 +261,27 @@ body {
   font-family: var(--font-mono);
   color: var(--accent);
   font-weight: 600;
+}
+
+@media screen and (max-width: 768px) {
+  .sumtbl {
+    font-size: 10.5px;
+    margin-top: 6px;
+  }
+  .sumtbl th,
+  .sumtbl td {
+    padding: 4px 5px;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .sumtbl {
+    font-size: 9.5px;
+  }
+  .sumtbl th,
+  .sumtbl td {
+    padding: 3px 2.5px;
+  }
 }
 
 /* Gauge rows in sidebar */

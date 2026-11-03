@@ -22,7 +22,7 @@ export const PlotCards: React.FC<PlotCardsProps> = ({
   const pYRef = useRef<HTMLDivElement>(null);
 
   const [copyMsg, setCopyMsg] = useState<string>('');
-  const [pyFitModel, setPyFitModel] = useState<'hyp' | 'pow' | 'none'>('hyp');
+  const [tableFilter, setTableFilter] = useState<'hyp' | 'pow' | 'all'>('hyp');
   const [showPoints, setShowPoints] = useState<boolean>(true);
   const [methodOpen, setMethodOpen] = useState<boolean>(false);
 
@@ -171,18 +171,18 @@ export const PlotCards: React.FC<PlotCardsProps> = ({
       )}
 
       {/* Card 1: Load vs Displacement */}
-      <div className="bg-white border border-[#E2D9CE] rounded-md p-4 sm:p-5 shadow-sm">
+      <div className="bg-white border border-[#E2D9CE] rounded-md p-4 sm:p-5 shadow-sm min-w-0 max-w-full overflow-hidden">
         <h3 className="font-serif text-base font-bold text-[#0A3143] mb-2 flex items-center justify-between">
           <span>แรง–การเคลื่อนตัวที่หัวเสา (Load vs Pile-head Displacement)</span>
           <small className="text-xs text-[#5C6470] font-sans font-normal">จุดสีแดง = ระดับแรงที่เลือกดู</small>
         </h3>
-        <div ref={pLoadRef} className="w-full h-72 sm:h-80">
+        <div ref={pLoadRef} className="w-full h-72 sm:h-80 min-w-0 max-w-full overflow-hidden">
           {!results && <div className="text-xs text-[#5C6470] p-12 text-center font-mono">กำลังประมวลผลข้อมูล…</div>}
         </div>
       </div>
 
       {/* Card 2: P-Y curve */}
-      <div className="bg-white border border-[#E2D9CE] rounded-md p-4 sm:p-5 shadow-sm space-y-3">
+      <div className="bg-white border border-[#E2D9CE] rounded-md p-4 sm:p-5 shadow-sm space-y-3 min-w-0 max-w-full overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h3 className="font-serif text-base font-bold text-[#0A3143]">
             P-Y Curves ตามระดับความลึก (Soil Reaction vs Deflection)
@@ -200,80 +200,140 @@ export const PlotCards: React.FC<PlotCardsProps> = ({
           </div>
         </div>
 
-        <div ref={pPyRef} className="w-full h-80 sm:h-96">
+        <div ref={pPyRef} className="w-full h-80 sm:h-96 min-w-0 max-w-full overflow-hidden">
           {!results && <div className="text-xs text-[#5C6470] p-12 text-center font-mono">กำลังสร้างเส้นโค้ง P-Y…</div>}
         </div>
 
         {results?.pyData && Object.keys(results.pyData).length > 0 && (
-          <div className="pt-3 border-t border-[#E2D9CE] overflow-x-auto">
-            <div className="text-xs font-semibold font-serif text-[#0A3143] mb-2 flex items-center justify-between">
-              <span>📋 สรุปพารามิเตอร์แบบจำลองดิน (Soil Spring Parameters)</span>
-              <span className="text-[11px] font-sans font-normal text-[#5C6470]">Hyperbolic: p = y / (a + b·y) · Power Law: p = A·yⁿ</span>
+          <div className="pt-3 border-t border-[#E2D9CE]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+              <span className="text-xs font-semibold font-serif text-[#0A3143]">
+                📋 สรุปพารามิเตอร์แบบจำลองดิน (Soil Spring Parameters)
+              </span>
+              <div className="flex items-center gap-1 self-start sm:self-auto">
+                <span className="text-[11px] text-[#5C6470] mr-1 hidden xs:inline">โมเดล:</span>
+                <button
+                  type="button"
+                  onClick={() => setTableFilter('hyp')}
+                  className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                    tableFilter === 'hyp'
+                      ? 'bg-[#800020] text-white shadow-xs'
+                      : 'bg-[#F4EFE6] text-[#0A3143] hover:bg-[#E2D9CE]'
+                  }`}
+                >
+                  Hyperbolic (แนะนำ)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTableFilter('pow')}
+                  className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                    tableFilter === 'pow'
+                      ? 'bg-[#800020] text-white shadow-xs'
+                      : 'bg-[#F4EFE6] text-[#0A3143] hover:bg-[#E2D9CE]'
+                  }`}
+                >
+                  Power Law
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTableFilter('all')}
+                  className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                    tableFilter === 'all'
+                      ? 'bg-[#800020] text-white shadow-xs'
+                      : 'bg-[#F4EFE6] text-[#0A3143] hover:bg-[#E2D9CE]'
+                  }`}
+                >
+                  ทั้งหมด
+                </button>
+              </div>
             </div>
-            <table className="sumtbl m-0 text-xs">
-              <thead>
-                <tr>
-                  <th>ความลึก z (m)</th>
-                  <th>k_ini (kN/m/mm)</th>
-                  <th>pu (kN/m)</th>
-                  <th>Hyperbolic R²</th>
-                  <th>Power A</th>
-                  <th>Power n</th>
-                  <th>Power R²</th>
-                  <th>สมการ p-y</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.keys(results.pyData)
-                  .sort((a, b) => Number(a) - Number(b))
-                  .map((zStr) => {
-                    const z = Number(zStr);
-                    const it = results.pyData[z];
-                    if (!it || !it.hyp) return null;
-                    return (
-                      <tr key={z} className="hover:bg-[#FDFBF7]">
-                        <td className="font-bold text-[#0A3143]">{z.toFixed(2)}</td>
-                        <td className="font-mono text-[#0A3143] font-semibold">{it.hyp.k.toFixed(3)}</td>
-                        <td className="font-mono text-[#800020] font-semibold">{it.hyp.pu.toFixed(3)}</td>
-                        <td className="font-mono text-emerald-700">{it.hyp.R2.toFixed(4)}</td>
-                        <td className="font-mono">{it.pow ? it.pow.A.toFixed(3) : '—'}</td>
-                        <td className="font-mono">{it.pow ? it.pow.n.toFixed(3) : '—'}</td>
-                        <td className="font-mono">{it.pow ? it.pow.R2.toFixed(4) : '—'}</td>
-                        <td className="font-mono text-[11px] text-[#5C6470]">
-                          p = y / ({it.hyp.a.toFixed(4)} + {it.hyp.b.toFixed(4)}y)
-                        </td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
+
+            <div className="overflow-x-auto rounded border border-[#E2D9CE] scrollbar-none w-full max-w-full">
+              <table className="sumtbl m-0 text-xs w-full">
+                <thead>
+                  <tr>
+                    <th><span className="hidden sm:inline">ความลึก </span>z (m)</th>
+                    {(tableFilter === 'hyp' || tableFilter === 'all') && (
+                      <>
+                        <th>k_ini<span className="hidden sm:inline"> (kN/m/mm)</span></th>
+                        <th>pu<span className="hidden sm:inline"> (kN/m)</span></th>
+                        <th><span className="hidden sm:inline">Hyp </span>R²</th>
+                      </>
+                    )}
+                    {(tableFilter === 'pow' || tableFilter === 'all') && (
+                      <>
+                        <th><span className="hidden sm:inline">Power </span>A</th>
+                        <th><span className="hidden sm:inline">Power </span>n</th>
+                        <th><span className="hidden sm:inline">Power </span>R²</th>
+                      </>
+                    )}
+                    <th><span className="hidden sm:inline">สมการ </span>p-y</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.keys(results.pyData)
+                    .sort((a, b) => Number(a) - Number(b))
+                    .map((zStr) => {
+                      const z = Number(zStr);
+                      const it = results.pyData[z];
+                      if (!it || !it.hyp) return null;
+                      return (
+                        <tr key={z} className="hover:bg-[#FDFBF7]">
+                          <td className="font-bold text-[#0A3143]">{z.toFixed(2)}</td>
+                          {(tableFilter === 'hyp' || tableFilter === 'all') && (
+                            <>
+                              <td className="font-mono text-[#0A3143] font-semibold">{it.hyp.k.toFixed(3)}</td>
+                              <td className="font-mono text-[#800020] font-semibold">{it.hyp.pu.toFixed(3)}</td>
+                              <td className="font-mono text-emerald-700">{it.hyp.R2.toFixed(4)}</td>
+                            </>
+                          )}
+                          {(tableFilter === 'pow' || tableFilter === 'all') && (
+                            <>
+                              <td className="font-mono">{it.pow ? it.pow.A.toFixed(3) : '—'}</td>
+                              <td className="font-mono">{it.pow ? it.pow.n.toFixed(3) : '—'}</td>
+                              <td className="font-mono">{it.pow ? it.pow.R2.toFixed(4) : '—'}</td>
+                            </>
+                          )}
+                          <td className="font-mono text-[11px] text-[#5C6470] whitespace-nowrap">
+                            {tableFilter === 'pow' && it.pow ? (
+                              `p = ${it.pow.A.toFixed(3)} · y^${it.pow.n.toFixed(3)}`
+                            ) : (
+                              `p = y / (${it.hyp.a.toFixed(4)} + ${it.hyp.b.toFixed(4)}y)`
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>
 
       {/* Card 3: 4 Depth Profiles */}
-      <div className="bg-white border border-[#E2D9CE] rounded-md p-4 sm:p-5 shadow-sm space-y-3">
+      <div className="bg-white border border-[#E2D9CE] rounded-md p-4 sm:p-5 shadow-sm space-y-3 min-w-0 max-w-full overflow-hidden">
         <h3 className="font-serif text-base font-bold text-[#0A3143]">
           โปรไฟล์การตอบสนองตามความลึก (Depth Profiles: M, V, p, y)
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="border border-[#E2D9CE] rounded p-2 bg-[#FDFBF7]">
-            <div ref={pMRef} className="w-full h-72"></div>
+          <div className="border border-[#E2D9CE] rounded p-2 bg-[#FDFBF7] min-w-0 max-w-full overflow-hidden">
+            <div ref={pMRef} className="w-full h-72 min-w-0 max-w-full"></div>
           </div>
-          <div className="border border-[#E2D9CE] rounded p-2 bg-[#FDFBF7]">
-            <div ref={pVRef} className="w-full h-72"></div>
+          <div className="border border-[#E2D9CE] rounded p-2 bg-[#FDFBF7] min-w-0 max-w-full overflow-hidden">
+            <div ref={pVRef} className="w-full h-72 min-w-0 max-w-full"></div>
           </div>
-          <div className="border border-[#E2D9CE] rounded p-2 bg-[#FDFBF7]">
-            <div ref={pPRef} className="w-full h-72"></div>
+          <div className="border border-[#E2D9CE] rounded p-2 bg-[#FDFBF7] min-w-0 max-w-full overflow-hidden">
+            <div ref={pPRef} className="w-full h-72 min-w-0 max-w-full"></div>
           </div>
-          <div className="border border-[#E2D9CE] rounded p-2 bg-[#FDFBF7]">
-            <div ref={pYRef} className="w-full h-72"></div>
+          <div className="border border-[#E2D9CE] rounded p-2 bg-[#FDFBF7] min-w-0 max-w-full overflow-hidden">
+            <div ref={pYRef} className="w-full h-72 min-w-0 max-w-full"></div>
           </div>
         </div>
       </div>
 
       {/* Card 4: Summary Table & Export Toolbar */}
-      <div id="blk-export" className="bg-white border border-[#E2D9CE] rounded-md p-4 sm:p-5 shadow-sm space-y-4">
+      <div id="blk-export" className="bg-white border border-[#E2D9CE] rounded-md p-4 sm:p-5 shadow-sm space-y-4 min-w-0 max-w-full overflow-hidden">
         <div className="flex items-center justify-between">
           <h3 className="font-serif text-base font-bold text-[#0A3143]">
             ตารางสรุปผลลัพธ์ที่ระดับแรงที่เลือก (Analysis Summary)
@@ -286,16 +346,16 @@ export const PlotCards: React.FC<PlotCardsProps> = ({
         </div>
 
         {/* Results Table */}
-        <div className="overflow-x-auto rounded border border-[#E2D9CE]">
-          <table className="sumtbl m-0">
+        <div className="overflow-x-auto rounded border border-[#E2D9CE] scrollbar-none w-full max-w-full">
+          <table className="sumtbl m-0 w-full">
             <thead>
               <tr>
-                <th>แรง F (N)</th>
+                <th><span className="hidden sm:inline">แรง </span>F (N)</th>
                 <th>yₕ (mm)</th>
-                <th>R² M(z)</th>
-                <th>M max (N·m)</th>
-                <th>ความลึก M max (m)</th>
-                <th>V(0) (N)</th>
+                <th>R²<span className="hidden sm:inline"> M(z)</span></th>
+                <th>M max<span className="hidden sm:inline"> (N·m)</span></th>
+                <th><span className="hidden sm:inline">ความลึก </span>z M max</th>
+                <th>V(0)<span className="hidden sm:inline"> (N)</span></th>
               </tr>
             </thead>
             <tbody>

@@ -357,9 +357,9 @@ export const App: React.FC = () => {
             <Section0Variables onJumpToField={handleJumpToField} />
 
             {/* Cockpit Layout: Sidebar Inputs (Left) & Plot Cards (Right) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full max-w-full">
               {/* Left Column: Form Controls (Sections 1 to 7) */}
-              <div className="lg:col-span-5 xl:col-span-4 space-y-5">
+              <div className="lg:col-span-5 xl:col-span-4 space-y-5 min-w-0 max-w-full">
                 <Section1FileInput
                   fileName={fileName}
                   sheetName={sheetName}
@@ -446,7 +446,7 @@ export const App: React.FC = () => {
               </div>
 
               {/* Right Column: Dynamic Plot Plates & Output Cards */}
-              <div className="lg:col-span-7 xl:col-span-8">
+              <div className="lg:col-span-7 xl:col-span-8 min-w-0 max-w-full">
                 <PlotCards
                   results={results}
                   onOpenReport={() => setActiveTab('report')}
