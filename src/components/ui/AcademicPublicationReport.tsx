@@ -328,11 +328,11 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
               <table className="rep-table">
                 <thead>
                   <tr>
-                    <th>Gauge ID</th>
-                    <th>Depth z (m)</th>
-                    <th>Strain ε (µε)</th>
-                    <th>CF (N·m/µε)</th>
-                    <th>Calculated Moment M (N·m)</th>
+                    <th>Gauge<span className="hidden sm:inline"> ID</span></th>
+                    <th><span className="hidden sm:inline">Depth </span>z (m)</th>
+                    <th><span className="hidden sm:inline">Strain </span>ε (µε)</th>
+                    <th>CF<span className="hidden sm:inline"> (N·m/µε)</span></th>
+                    <th><span className="hidden sm:inline">Calculated </span>M (N·m)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -428,47 +428,47 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
                 <table className="rep-table">
                   <thead>
                     <tr>
-                      <th>Order i</th>
-                      <th>Coefficient a_i</th>
-                      <th>Boundary Condition Imposed</th>
-                      <th>Constraint Value</th>
+                      <th><span className="hidden sm:inline">Order </span>i</th>
+                      <th><span className="hidden sm:inline">Coefficient </span>a_i</th>
+                      <th>Boundary Condition<span className="hidden sm:inline"> Imposed</span></th>
+                      <th><span className="hidden sm:inline">Constraint </span>Value</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td>0 (Constant)</td>
+                      <td>0<span className="hidden sm:inline"> (Constant)</span></td>
                       <td>{fmt(r.a[0], 4)}</td>
-                      <td>Ground Moment: M(0) = F · e</td>
-                      <td>{fmt(F * p.e, 4)} N·m</td>
+                      <td><span className="hidden sm:inline">Ground Moment: </span>M(0) = F · e</td>
+                      <td>{fmt(F * p.e, 3)} N·m</td>
                     </tr>
                     <tr>
                       <td>1 (z¹)</td>
                       <td>{fmt(r.a[1], 4)}</td>
-                      <td>Ground Shear: V(0) = F</td>
+                      <td><span className="hidden sm:inline">Ground Shear: </span>V(0) = F</td>
                       <td>{fmt(F, 2)} N</td>
                     </tr>
                     <tr>
                       <td>2 (z²)</td>
                       <td>{fmt(r.a[2], 4)}</td>
-                      <td>Surface Soil Reaction: p(0) = 0</td>
+                      <td><span className="hidden sm:inline">Surface Soil Reaction: </span>p(0) = 0</td>
                       <td>0.00 N/m</td>
                     </tr>
                     <tr>
                       <td>3 (z³)</td>
                       <td>{fmt(r.a[3], 4)}</td>
-                      <td>Least Squares Polynomial Fit</td>
+                      <td><span className="hidden sm:inline">Least Squares Polynomial </span>Fit (z³)</td>
                       <td>—</td>
                     </tr>
                     <tr>
                       <td>4 (z⁴)</td>
                       <td>{fmt(r.a[4], 4)}</td>
-                      <td>Least Squares Polynomial Fit</td>
+                      <td><span className="hidden sm:inline">Least Squares Polynomial </span>Fit (z⁴)</td>
                       <td>—</td>
                     </tr>
                     <tr>
                       <td>5 (z⁵)</td>
                       <td>{fmt(r.a[5], 4)}</td>
-                      <td>Least Squares Polynomial Fit</td>
+                      <td><span className="hidden sm:inline">Least Squares Polynomial </span>Fit (z⁵)</td>
                       <td>—</td>
                     </tr>
                   </tbody>
@@ -536,11 +536,11 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
               <table className="rep-table">
                 <thead>
                   <tr>
-                    <th>Depth z (m)</th>
-                    <th>Moment M(z) (N·m)</th>
-                    <th>Shear V(z) (N)</th>
-                    <th>Soil Reaction p(z) (N/m)</th>
-                    <th>Deflection y(z) (mm)</th>
+                    <th><span className="hidden sm:inline">Depth </span>z (m)</th>
+                    <th><span className="hidden sm:inline">Moment </span>M(z)<span className="hidden sm:inline"> (N·m)</span></th>
+                    <th><span className="hidden sm:inline">Shear </span>V(z)<span className="hidden sm:inline"> (N)</span></th>
+                    <th><span className="hidden sm:inline">Soil </span>p(z)<span className="hidden sm:inline"> (N/m)</span></th>
+                    <th><span className="hidden sm:inline">Deflection </span>y(z)<span className="hidden sm:inline"> (mm)</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -634,12 +634,12 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
               <table className="rep-table">
                 <thead>
                   <tr>
-                    <th>Depth z (m)</th>
-                    <th>k_ini (kN/m/mm)</th>
-                    <th>pu (kN/m)</th>
-                    <th>Hyperbolic R²</th>
-                    <th>Power Law A</th>
-                    <th>Power Law n</th>
+                    <th><span className="hidden sm:inline">Depth </span>z (m)</th>
+                    <th>k_ini<span className="hidden sm:inline"> (kN/m/mm)</span></th>
+                    <th>pu<span className="hidden sm:inline"> (kN/m)</span></th>
+                    <th><span className="hidden sm:inline">Hyp </span>R²</th>
+                    <th><span className="hidden sm:inline">Power </span>A</th>
+                    <th><span className="hidden sm:inline">Power </span>n</th>
                   </tr>
                 </thead>
                 <tbody>

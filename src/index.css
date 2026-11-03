@@ -551,7 +551,7 @@ body {
     width: 100% !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
-    overflow-x: hidden !important;
+    overflow: hidden !important;
     font-size: 9.5pt !important;
   }
 
@@ -623,18 +623,32 @@ body {
 
   .rep-table-wrap {
     margin: 8px 0;
-    border: 1px solid #e5e7eb;
-    border-radius: 4px;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    border: none;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .rep-table-wrap::-webkit-scrollbar {
+    display: none;
   }
 
   .rep-table {
-    font-size: 7pt;
-    min-width: 440px; /* Smooth swipe inside table wrapper only; page never scrolls */
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    font-size: 6.8pt !important;
+    table-layout: auto;
+    border-collapse: collapse;
   }
 
   .rep-table th,
   .rep-table td {
-    padding: 3px 4px;
+    padding: 3px 2px !important;
+    white-space: normal;
+    word-break: break-word;
   }
 }
 
@@ -642,11 +656,29 @@ body {
   .eq-math {
     font-size: 7.8pt !important;
   }
+
+  .rep-table {
+    font-size: 6.2pt !important;
+  }
+
+  .rep-table th,
+  .rep-table td {
+    padding: 2.5px 1.5px !important;
+  }
 }
 
 @media screen and (max-width: 380px) {
   .eq-math {
     font-size: 7.2pt !important;
+  }
+
+  .rep-table {
+    font-size: 5.8pt !important;
+  }
+
+  .rep-table th,
+  .rep-table td {
+    padding: 2px 1px !important;
   }
 }
 
