@@ -298,12 +298,12 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
             </ul>
             <p>The cross-sectional moment of inertia (<MathInline math="I_p" />) for a hollow circular tube is computed as:</p>
             <MathBlock
-              math={`I_p = \\frac{\\pi (D_o^4 - D_i^4)}{64} = \\frac{\\pi (${fmt(Do, 4)}^4 - ${fmt(Di, 4)}^4)}{64} = 2.536 \\times 10^{-8}\\text{ m}^4`}
+              math={`I_p = \\frac{\\pi (D_o^4 - D_i^4)}{64} = 2.536 \\times 10^{-8}\\text{ m}^4`}
               eqNum="1"
             />
             <p>The flexural rigidity (<MathInline math="E_p I_p" />) governing pile bending behavior is:</p>
             <MathBlock
-              math={`E_p I_p = (6.50 \\times 10^{10}\\text{ N/m}^2) \\times (2.536 \\times 10^{-8}\\text{ m}^4) = 1,648.4\\text{ N}\\cdot\\text{m}^2 = 1.6484\\text{ kN}\\cdot\\text{m}^2`}
+              math={`E_p I_p = (6.50 \\times 10^{10}) \\times (2.536 \\times 10^{-8}) = 1,648.4\\text{ N}\\cdot\\text{m}^2`}
               eqNum="2"
             />
           </div>

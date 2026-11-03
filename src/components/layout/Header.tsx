@@ -48,28 +48,29 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange, onNavCli
 
       {/* Sticky Navigation Menu */}
       <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2D9CE] shadow-sm no-print" aria-label="เมนูนำทาง">
-        <div className="max-w-[1540px] mx-auto px-2 sm:px-6 flex items-center justify-between gap-2 overflow-x-auto py-2 scrollbar-none">
-          <div className="flex items-center gap-1.5 shrink-0">
+        <div className="w-full max-w-[1540px] mx-auto px-2 sm:px-6 flex items-center justify-between gap-1.5 sm:gap-2 overflow-x-hidden sm:overflow-x-auto py-2 scrollbar-none">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => onTabChange('cockpit')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded transition-all ${
+              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold rounded transition-all ${
                 activeTab === 'cockpit'
                   ? 'bg-[#0A3143] text-white shadow-sm'
                   : 'text-[#5C6470] hover:text-[#0A3143] hover:bg-[#F4EFE6]'
               }`}
             >
               <Activity className="w-3.5 h-3.5" />
-              <span>แดชบอร์ด &amp; วิเคราะห์</span>
+              <span className="hidden sm:inline">แดชบอร์ด &amp; วิเคราะห์</span>
+              <span className="sm:hidden inline">แดชบอร์ด</span>
             </button>
 
             {activeTab === 'cockpit' && (
               <>
-                <div className="h-4 w-px bg-[#E2D9CE] mx-1"></div>
+                <div className="h-4 w-px bg-[#E2D9CE] mx-0.5 sm:mx-1 hidden sm:block"></div>
                 <button
                   type="button"
                   onClick={() => onNavClick('sec0')}
-                  className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded text-[#5C6470] hover:text-[#0A3143] hover:bg-[#F4EFE6] whitespace-nowrap transition-colors"
+                  className="hidden md:flex items-center gap-1 px-2 py-1 text-xs font-medium rounded text-[#5C6470] hover:text-[#0A3143] hover:bg-[#F4EFE6] whitespace-nowrap transition-colors"
                 >
                   <BookOpen className="w-3 h-3 text-[#800020]" />
                   <span>0. แผนผัง</span>
@@ -77,7 +78,7 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange, onNavCli
                 <button
                   type="button"
                   onClick={() => onNavClick('blk-file')}
-                  className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded text-[#5C6470] hover:text-[#0A3143] hover:bg-[#F4EFE6] whitespace-nowrap transition-colors"
+                  className="hidden md:flex items-center gap-1 px-2 py-1 text-xs font-medium rounded text-[#5C6470] hover:text-[#0A3143] hover:bg-[#F4EFE6] whitespace-nowrap transition-colors"
                 >
                   <FileSpreadsheet className="w-3 h-3" />
                   <span>1. ไฟล์</span>
@@ -85,7 +86,7 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange, onNavCli
                 <button
                   type="button"
                   onClick={() => onNavClick('blk-dir')}
-                  className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded text-[#5C6470] hover:text-[#0A3143] hover:bg-[#F4EFE6] whitespace-nowrap transition-colors"
+                  className="hidden md:flex items-center gap-1 px-2 py-1 text-xs font-medium rounded text-[#5C6470] hover:text-[#0A3143] hover:bg-[#F4EFE6] whitespace-nowrap transition-colors"
                 >
                   <Compass className="w-3 h-3" />
                   <span>2. ทิศทาง</span>
@@ -93,7 +94,7 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange, onNavCli
                 <button
                   type="button"
                   onClick={() => onNavClick('blk-cf')}
-                  className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded text-[#5C6470] hover:text-[#0A3143] hover:bg-[#F4EFE6] whitespace-nowrap transition-colors"
+                  className="hidden lg:flex items-center gap-1 px-2 py-1 text-xs font-medium rounded text-[#5C6470] hover:text-[#0A3143] hover:bg-[#F4EFE6] whitespace-nowrap transition-colors"
                 >
                   <Sliders className="w-3 h-3" />
                   <span>3. เสาเข็ม</span>
@@ -101,7 +102,7 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange, onNavCli
                 <button
                   type="button"
                   onClick={() => onNavClick('blk-method')}
-                  className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded text-[#5C6470] hover:text-[#0A3143] hover:bg-[#F4EFE6] whitespace-nowrap transition-colors"
+                  className="hidden lg:flex items-center gap-1 px-2 py-1 text-xs font-medium rounded text-[#5C6470] hover:text-[#0A3143] hover:bg-[#F4EFE6] whitespace-nowrap transition-colors"
                 >
                   <Layers className="w-3 h-3" />
                   <span>4. M(z)</span>
@@ -109,7 +110,7 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange, onNavCli
                 <button
                   type="button"
                   onClick={() => onNavClick('blk-plots')}
-                  className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded text-[#5C6470] hover:text-[#0A3143] hover:bg-[#F4EFE6] whitespace-nowrap transition-colors"
+                  className="flex items-center gap-1 px-2 py-1 text-xs font-medium rounded text-[#5C6470] hover:text-[#0A3143] hover:bg-[#F4EFE6] whitespace-nowrap transition-colors"
                 >
                   <Activity className="w-3 h-3 text-[#0A3143]" />
                   <span>กราฟ</span>
@@ -118,19 +119,20 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange, onNavCli
             )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => onTabChange('report')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded transition-all border ${
+              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 text-xs font-bold rounded transition-all border ${
                 activeTab === 'report'
                   ? 'bg-[#800020] text-white border-[#800020] shadow-sm'
                   : 'bg-[#FBF0F2] text-[#800020] border-[#800020]/30 hover:bg-[#800020] hover:text-white'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>4. รายงานวิธีคำนวณละเอียด (A4)</span>
-              <span className={`text-[10px] uppercase font-mono px-1.5 py-0.2 rounded-full ${activeTab === 'report' ? 'bg-white/20 text-white' : 'bg-[#800020]/10 text-[#800020]'}`}>
+              <span className="hidden sm:inline">4. รายงานวิธีคำนวณละเอียด (A4)</span>
+              <span className="sm:hidden inline">รายงานละเอียด (A4)</span>
+              <span className={`hidden md:inline text-[10px] uppercase font-mono px-1.5 py-0.2 rounded-full ${activeTab === 'report' ? 'bg-white/20 text-white' : 'bg-[#800020]/10 text-[#800020]'}`}>
                 Publication
               </span>
             </button>
