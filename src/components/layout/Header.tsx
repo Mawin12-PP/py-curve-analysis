@@ -11,12 +11,12 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange, onNavCli
   return (
     <>
       {/* Top Academic Banner */}
-      <div className="bg-[#0A3143] text-slate-100 px-4 py-1.5 text-xs font-mono tracking-wider uppercase flex justify-between items-center border-b-2 border-[#800020]">
-        <div className="flex items-center gap-2 font-semibold">
-          <Shield className="w-3.5 h-3.5 text-slate-200" />
-          <span>CAMBRIDGE &amp; NATURE JOURNAL EDITORIAL SPECIFICATION</span>
+      <div className="bg-[#0A3143] text-slate-100 px-3 sm:px-4 py-1.5 text-[10px] sm:text-xs font-mono tracking-wider uppercase flex justify-between items-center border-b-2 border-[#800020] overflow-hidden">
+        <div className="flex items-center gap-1.5 sm:gap-2 font-semibold truncate">
+          <Shield className="w-3.5 h-3.5 text-slate-200 shrink-0" />
+          <span className="truncate">CAMBRIDGE &amp; NATURE JOURNAL EDITORIAL SPECIFICATION</span>
         </div>
-        <div className="text-slate-400 text-[11px] hidden sm:block">
+        <div className="text-slate-400 text-[11px] hidden sm:block shrink-0">
           ACADEMIC &amp; RESEARCH EDITION · 2026
         </div>
       </div>
@@ -48,7 +48,7 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onTabChange, onNavCli
 
       {/* Sticky Navigation Menu */}
       <nav className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E2D9CE] shadow-sm no-print" aria-label="เมนูนำทาง">
-        <div className="max-w-[1540px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-2 overflow-x-auto py-2 scrollbar-none">
+        <div className="max-w-[1540px] mx-auto px-2 sm:px-6 flex items-center justify-between gap-2 overflow-x-auto py-2 scrollbar-none">
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"

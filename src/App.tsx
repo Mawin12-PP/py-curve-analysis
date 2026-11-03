@@ -345,7 +345,7 @@ export const App: React.FC = () => {
         onNavClick={handleJumpToField}
       />
 
-      <main className="max-w-[1540px] mx-auto px-4 sm:px-6 py-6">
+      <main className="max-w-[1540px] mx-auto px-2 sm:px-6 py-4 sm:py-6 overflow-x-hidden">
         {activeTab === 'report' ? (
           <AcademicPublicationReport
             results={results}

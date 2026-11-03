@@ -130,28 +130,28 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
   return (
     <div className="space-y-6 pb-16">
       {/* Report Toolbar */}
-      <div className="report-toolbar no-print flex-col sm:flex-row items-stretch sm:items-center gap-4">
-        <div className="flex items-center gap-3 flex-wrap">
+      <div className="report-toolbar no-print flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 p-3 sm:p-4 bg-white border border-[#E2D9CE] rounded-lg shadow-sm">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full md:w-auto">
           {onBackToDashboard && (
             <button
               type="button"
               onClick={onBackToDashboard}
-              className="px-3 py-1.5 text-xs font-semibold rounded bg-[#F4EFE6] hover:bg-[#E2D9CE] text-[#0A3143] border border-[#E2D9CE] flex items-center gap-1.5 transition-colors"
+              className="px-3 py-1.5 text-xs font-semibold rounded bg-[#F4EFE6] hover:bg-[#E2D9CE] text-[#0A3143] border border-[#E2D9CE] flex items-center justify-center gap-1.5 transition-colors shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>กลับสู่แดชบอร์ด</span>
             </button>
           )}
 
-          <div className="flex items-center gap-2">
-            <label className="font-sans font-semibold text-xs text-[#1A202C] whitespace-nowrap">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <label className="font-sans font-semibold text-xs text-[#1A202C] whitespace-nowrap shrink-0">
               เลือกระดับแรง:
             </label>
             <select
               id="selReportForce"
               value={stepIdx}
               onChange={(e) => setStepIdx(Number(e.target.value))}
-              className="w-64 max-w-full px-2.5 py-1.5 text-xs font-mono font-medium rounded border border-[#E2D9CE] bg-white text-[#0A3143] shadow-sm focus:ring-1 focus:ring-[#800020]"
+              className="w-full sm:w-64 max-w-full px-2.5 py-1.5 text-xs font-mono font-medium rounded border border-[#E2D9CE] bg-white text-[#0A3143] shadow-sm focus:ring-1 focus:ring-[#800020]"
             >
               {R.sel.map((item, idx) => (
                 <option key={idx} value={idx}>
@@ -195,11 +195,11 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 self-end sm:self-auto">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto">
           <button
             type="button"
             onClick={handleCopyLatex}
-            className="px-3.5 py-1.5 text-xs font-semibold rounded bg-white hover:bg-[#F4EFE6] text-[#0A3143] border border-[#E2D9CE] flex items-center gap-1.5 transition-colors shadow-sm"
+            className="px-3.5 py-1.5 text-xs font-semibold rounded bg-white hover:bg-[#F4EFE6] text-[#0A3143] border border-[#E2D9CE] flex items-center justify-center gap-1.5 transition-colors shadow-sm"
           >
             {copiedLatex ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copiedLatex ? 'คัดลอกสมการแล้ว' : '📋 คัดลอกสมการ LaTeX'}</span>
@@ -207,7 +207,7 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
           <button
             type="button"
             onClick={() => window.print()}
-            className="px-4 py-1.5 text-xs font-semibold rounded bg-[#800020] hover:bg-[#5E0018] text-white flex items-center gap-1.5 shadow-sm transition-colors"
+            className="px-4 py-1.5 text-xs font-semibold rounded bg-[#800020] hover:bg-[#5E0018] text-white flex items-center justify-center gap-1.5 shadow-sm transition-colors"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>🖨️ พิมพ์รายงาน / Export to PDF (A4 ทั้ง 4 หน้า)</span>
@@ -324,33 +324,35 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
               <MathInline math={`F = ${fmt(F, 2)}\\text{ N}`} />, the measured strain and derived moment
               values are:
             </p>
-            <table className="rep-table">
-              <thead>
-                <tr>
-                  <th>Gauge ID</th>
-                  <th>Depth z (m)</th>
-                  <th>Strain ε (µε)</th>
-                  <th>CF (N·m/µε)</th>
-                  <th>Calculated Moment M (N·m)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {r.zm.map((z, i) => {
-                  const eps = r.Mm[i] / (R.CF * R.s);
-                  return (
-                    <tr key={i}>
-                      <td>SG{i + 1}</td>
-                      <td>{fmt(z, 2)}</td>
-                      <td>{fmt(eps, 1)}</td>
-                      <td>{fmt(R.CF, 5)}</td>
-                      <td>
-                        <strong>{fmt(r.Mm[i], 3)}</strong>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div className="rep-table-wrap">
+              <table className="rep-table">
+                <thead>
+                  <tr>
+                    <th>Gauge ID</th>
+                    <th>Depth z (m)</th>
+                    <th>Strain ε (µε)</th>
+                    <th>CF (N·m/µε)</th>
+                    <th>Calculated Moment M (N·m)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {r.zm.map((z, i) => {
+                    const eps = r.Mm[i] / (R.CF * R.s);
+                    return (
+                      <tr key={i}>
+                        <td>SG{i + 1}</td>
+                        <td>{fmt(z, 2)}</td>
+                        <td>{fmt(eps, 1)}</td>
+                        <td>{fmt(R.CF, 5)}</td>
+                        <td>
+                          <strong>{fmt(r.Mm[i], 3)}</strong>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
@@ -422,54 +424,56 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
             </p>
 
             {r.a && (
-              <table className="rep-table">
-                <thead>
-                  <tr>
-                    <th>Order i</th>
-                    <th>Coefficient a_i</th>
-                    <th>Boundary Condition Imposed</th>
-                    <th>Constraint Value</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>0 (Constant)</td>
-                    <td>{fmt(r.a[0], 4)}</td>
-                    <td>Ground Moment: M(0) = F · e</td>
-                    <td>{fmt(F * p.e, 4)} N·m</td>
-                  </tr>
-                  <tr>
-                    <td>1 (z¹)</td>
-                    <td>{fmt(r.a[1], 4)}</td>
-                    <td>Ground Shear: V(0) = F</td>
-                    <td>{fmt(F, 2)} N</td>
-                  </tr>
-                  <tr>
-                    <td>2 (z²)</td>
-                    <td>{fmt(r.a[2], 4)}</td>
-                    <td>Surface Soil Reaction: p(0) = 0</td>
-                    <td>0.00 N/m</td>
-                  </tr>
-                  <tr>
-                    <td>3 (z³)</td>
-                    <td>{fmt(r.a[3], 4)}</td>
-                    <td>Least Squares Polynomial Fit</td>
-                    <td>—</td>
-                  </tr>
-                  <tr>
-                    <td>4 (z⁴)</td>
-                    <td>{fmt(r.a[4], 4)}</td>
-                    <td>Least Squares Polynomial Fit</td>
-                    <td>—</td>
-                  </tr>
-                  <tr>
-                    <td>5 (z⁵)</td>
-                    <td>{fmt(r.a[5], 4)}</td>
-                    <td>Least Squares Polynomial Fit</td>
-                    <td>—</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div className="rep-table-wrap">
+                <table className="rep-table">
+                  <thead>
+                    <tr>
+                      <th>Order i</th>
+                      <th>Coefficient a_i</th>
+                      <th>Boundary Condition Imposed</th>
+                      <th>Constraint Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>0 (Constant)</td>
+                      <td>{fmt(r.a[0], 4)}</td>
+                      <td>Ground Moment: M(0) = F · e</td>
+                      <td>{fmt(F * p.e, 4)} N·m</td>
+                    </tr>
+                    <tr>
+                      <td>1 (z¹)</td>
+                      <td>{fmt(r.a[1], 4)}</td>
+                      <td>Ground Shear: V(0) = F</td>
+                      <td>{fmt(F, 2)} N</td>
+                    </tr>
+                    <tr>
+                      <td>2 (z²)</td>
+                      <td>{fmt(r.a[2], 4)}</td>
+                      <td>Surface Soil Reaction: p(0) = 0</td>
+                      <td>0.00 N/m</td>
+                    </tr>
+                    <tr>
+                      <td>3 (z³)</td>
+                      <td>{fmt(r.a[3], 4)}</td>
+                      <td>Least Squares Polynomial Fit</td>
+                      <td>—</td>
+                    </tr>
+                    <tr>
+                      <td>4 (z⁴)</td>
+                      <td>{fmt(r.a[4], 4)}</td>
+                      <td>Least Squares Polynomial Fit</td>
+                      <td>—</td>
+                    </tr>
+                    <tr>
+                      <td>5 (z⁵)</td>
+                      <td>{fmt(r.a[5], 4)}</td>
+                      <td>Least Squares Polynomial Fit</td>
+                      <td>—</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             )}
 
             {r.a && (
@@ -528,28 +532,30 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
             <p className="mt-2 mb-2">
               Evaluating the derived expressions across discrete depth stations yields the complete continuum mechanics response:
             </p>
-            <table className="rep-table">
-              <thead>
-                <tr>
-                  <th>Depth z (m)</th>
-                  <th>Moment M(z) (N·m)</th>
-                  <th>Shear V(z) (N)</th>
-                  <th>Soil Reaction p(z) (N/m)</th>
-                  <th>Deflection y(z) (mm)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {evalZ.map((z, idx) => (
-                  <tr key={idx}>
-                    <td>{fmt(z, 2)}</td>
-                    <td>{fmt(r.Mb(z), 3)}</td>
-                    <td>{fmt(r.Vb(z), 2)}</td>
-                    <td>{fmt(r.pb(z), 1)}</td>
-                    <td>{fmt(r.yAt(z) * 1000, 3)}</td>
+            <div className="rep-table-wrap">
+              <table className="rep-table">
+                <thead>
+                  <tr>
+                    <th>Depth z (m)</th>
+                    <th>Moment M(z) (N·m)</th>
+                    <th>Shear V(z) (N)</th>
+                    <th>Soil Reaction p(z) (N/m)</th>
+                    <th>Deflection y(z) (mm)</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {evalZ.map((z, idx) => (
+                    <tr key={idx}>
+                      <td>{fmt(z, 2)}</td>
+                      <td>{fmt(r.Mb(z), 3)}</td>
+                      <td>{fmt(r.Vb(z), 2)}</td>
+                      <td>{fmt(r.pb(z), 1)}</td>
+                      <td>{fmt(r.yAt(z) * 1000, 3)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <p className="text-[9.5pt] text-[#5C6470] mt-3">
               Note: Positive shear indicates downward force transfer; soil resistance <MathInline math="p(z)" /> exhibits 
               near-linear growth in shallow depths transitioning to subgrade plastic compliance deeper down.
@@ -624,38 +630,40 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
               where <MathInline math="k_{\text{ini}} = 1/a" /> represents the initial tangent subgrade reaction
               modulus, and <MathInline math="p_u = 1/b" /> is the ultimate lateral soil capacity.
             </p>
-            <table className="rep-table">
-              <thead>
-                <tr>
-                  <th>Depth z (m)</th>
-                  <th>k_ini (kN/m/mm)</th>
-                  <th>pu (kN/m)</th>
-                  <th>Hyperbolic R²</th>
-                  <th>Power Law A</th>
-                  <th>Power Law n</th>
-                </tr>
-              </thead>
-              <tbody>
-                {R.pyData &&
-                  Object.keys(R.pyData)
-                    .sort((a, b) => Number(a) - Number(b))
-                    .map((zStr) => {
-                      const z = Number(zStr);
-                      const it = R.pyData[z];
-                      if (!it || !it.hyp) return null;
-                      return (
-                        <tr key={z}>
-                          <td>{fmt(z, 2)}</td>
-                          <td>{fmt(it.hyp.k, 3)}</td>
-                          <td>{fmt(it.hyp.pu, 3)}</td>
-                          <td>{fmt(it.hyp.R2, 4)}</td>
-                          <td>{it.pow ? fmt(it.pow.A, 3) : '—'}</td>
-                          <td>{it.pow ? fmt(it.pow.n, 3) : '—'}</td>
-                        </tr>
-                      );
-                    })}
-              </tbody>
-            </table>
+            <div className="rep-table-wrap">
+              <table className="rep-table">
+                <thead>
+                  <tr>
+                    <th>Depth z (m)</th>
+                    <th>k_ini (kN/m/mm)</th>
+                    <th>pu (kN/m)</th>
+                    <th>Hyperbolic R²</th>
+                    <th>Power Law A</th>
+                    <th>Power Law n</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {R.pyData &&
+                    Object.keys(R.pyData)
+                      .sort((a, b) => Number(a) - Number(b))
+                      .map((zStr) => {
+                        const z = Number(zStr);
+                        const it = R.pyData[z];
+                        if (!it || !it.hyp) return null;
+                        return (
+                          <tr key={z}>
+                            <td>{fmt(z, 2)}</td>
+                            <td>{fmt(it.hyp.k, 3)}</td>
+                            <td>{fmt(it.hyp.pu, 3)}</td>
+                            <td>{fmt(it.hyp.R2, 4)}</td>
+                            <td>{it.pow ? fmt(it.pow.A, 3) : '—'}</td>
+                            <td>{it.pow ? fmt(it.pow.n, 3) : '—'}</td>
+                          </tr>
+                        );
+                      })}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Certification Box */}

@@ -441,12 +441,26 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .eq-math {
   flex: 1;
   text-align: center;
   font-size: 11.5pt;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.eq-math .katex-display {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .eq-num {
@@ -454,12 +468,28 @@ body {
   font-family: "Times New Roman", "STIX Two Text", "Newsreader", Georgia, serif;
   color: #4b5563;
   margin-left: 12px;
+  flex-shrink: 0;
+}
+
+.math-inline {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+}
+
+.rep-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 12px 0;
 }
 
 .rep-table {
   width: 100%;
   border-collapse: collapse;
-  margin: 12px 0;
+  margin: 0;
   font-size: 9pt;
 }
 
@@ -474,6 +504,103 @@ body {
   background: #f3f4f6;
   font-weight: bold;
   color: #000;
+}
+
+/* =========================================================================
+   RESPONSIVE MOBILE VIEWPORT (SCREENS <= 768px)
+   ========================================================================= */
+@media screen and (max-width: 768px) {
+  .report-page-sheet {
+    padding: 20px 14px;
+    margin-bottom: 20px;
+    min-height: auto;
+    border-radius: 8px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    font-size: 10pt;
+  }
+
+  .page-running-header,
+  .page-running-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    font-size: 7.5pt;
+    margin-bottom: 14px;
+    margin-top: 16px;
+  }
+
+  .rep-header {
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+
+  .rep-header h1 {
+    font-size: 13pt;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+
+  .rep-header h2 {
+    font-size: 9.5pt;
+    line-height: 1.35;
+  }
+
+  .rep-meta-box {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 8px 10px;
+    font-size: 8.5pt;
+  }
+
+  .rep-sec {
+    margin-bottom: 18px;
+  }
+
+  .rep-sec h3 {
+    font-size: 11pt;
+    line-height: 1.3;
+  }
+
+  .eq-block {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px 10px;
+    gap: 4px;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .eq-math {
+    font-size: 10pt;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .eq-num {
+    align-self: flex-end;
+    margin-left: 0;
+    font-size: 8pt;
+    color: #6b7280;
+  }
+
+  .rep-table-wrap {
+    margin: 10px 0;
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+  }
+
+  .rep-table {
+    font-size: 7.5pt;
+    min-width: 460px; /* Smooth swipe instead of unreadable crushed columns */
+  }
+
+  .rep-table th,
+  .rep-table td {
+    padding: 4px 5px;
+  }
 }
 
 /* PRINT MEDIA QUERY FOR HIGH-PRECISION A4 PDF PAGINATION (EXACTLY 4 PAGES) */
@@ -566,16 +693,31 @@ body {
   .eq-block {
     margin: 4px 0 !important;
     padding: 3px 8px !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
   }
   .eq-math {
     font-size: 9.5pt !important;
+    overflow: visible !important;
+  }
+  .eq-math .katex-display {
+    overflow: visible !important;
   }
   .eq-num {
     font-size: 8pt !important;
+    margin-left: 10px !important;
+    align-self: center !important;
+  }
+  .rep-table-wrap {
+    overflow: visible !important;
+    border: none !important;
+    margin: 4px 0 !important;
   }
   .rep-table {
-    margin: 4px 0 !important;
+    margin: 0 !important;
     font-size: 7.5pt !important;
+    min-width: unset !important;
   }
   .rep-table th,
   .rep-table td {
