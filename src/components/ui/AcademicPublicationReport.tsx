@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import katex from 'katex';
 import { CalculationResults } from '../../types';
-import { Printer, Copy, ArrowLeft, Check, FileText, Info } from 'lucide-react';
+import { Printer, Copy, ArrowLeft, Check, FileText, Info, Download, Loader2 } from 'lucide-react';
 
 interface AcademicPublicationReportProps {
   results: CalculationResults | null;
@@ -45,6 +45,15 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
 }) => {
   const [stepIdx, setStepIdx] = useState<number>(0);
   const [copiedLatex, setCopiedLatex] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+
+  const isMobile = useMemo(() => {
+    return (
+      typeof window !== 'undefined' &&
+      (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
+        window.innerWidth <= 768)
+    );
+  }, []);
 
   // Default to the last (ultimate) step when results load
   React.useEffect(() => {
@@ -122,6 +131,81 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  // Direct Client-Side A4 PDF Export Handler (for mobile and direct desktop downloads)
+  const handleDownloadPdf = async () => {
+    if (isExporting) return;
+    try {
+      setIsExporting(true);
+
+      // Dynamically load html2pdf.js only on-demand
+      const html2pdf = (await import('html2pdf.js')).default;
+
+      // 1. Create a dedicated desktop A4 export container off-screen
+      const stage = document.createElement('div');
+      stage.id = 'pdf-export-stage';
+      stage.className = 'force-desktop-a4';
+      stage.style.position = 'fixed';
+      stage.style.left = '-9999px';
+      stage.style.top = '0';
+      stage.style.width = '794px'; // 210mm @ 96 DPI
+      stage.style.zIndex = '-9999';
+      stage.style.background = '#ffffff';
+
+      // 2. Clone the 4 page elements
+      const page1 = document.getElementById('report-page-1')?.cloneNode(true) as HTMLElement;
+      const page2 = document.getElementById('report-page-2')?.cloneNode(true) as HTMLElement;
+      const page3 = document.getElementById('report-page-3')?.cloneNode(true) as HTMLElement;
+      const page4 = document.getElementById('report-page-4')?.cloneNode(true) as HTMLElement;
+
+      if (!page1 || !page2 || !page3 || !page4) {
+        throw new Error('ไม่พบองค์ประกอบหน้ารายงาน');
+      }
+
+      stage.appendChild(page1);
+      stage.appendChild(page2);
+      stage.appendChild(page3);
+      stage.appendChild(page4);
+      document.body.appendChild(stage);
+
+      // 3. Configure html2pdf options for exact 4-page A4 PDF
+      const opt = {
+        margin: 0,
+        filename: `PY-Curve-Technical-Report-${fmt(F, 1)}N.pdf`,
+        image: { type: 'jpeg' as const, quality: 0.98 },
+        html2canvas: {
+          scale: 2, // High resolution for crystal clear math & tables
+          useCORS: true,
+          windowWidth: 794,
+          scrollX: 0,
+          scrollY: 0,
+        },
+        jsPDF: {
+          unit: 'px' as const,
+          format: [794, 1123] as [number, number],
+          orientation: 'portrait' as const,
+          hotfixes: ['px_scaling'],
+        },
+        pagebreak: {
+          mode: ['css', 'legacy'] as any,
+          after: '.report-page-sheet',
+        },
+      };
+
+      await html2pdf().set(opt).from(stage).save();
+
+      // 4. Cleanup stage
+      if (document.body.contains(stage)) {
+        document.body.removeChild(stage);
+      }
+    } catch (err) {
+      console.error('PDF export error:', err);
+      // Fallback to native print if canvas fails
+      window.print();
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -204,14 +288,56 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
             {copiedLatex ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copiedLatex ? 'คัดลอกสมการแล้ว' : '📋 คัดลอกสมการ LaTeX'}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="px-4 py-1.5 text-xs font-semibold rounded bg-[#800020] hover:bg-[#5E0018] text-white flex items-center justify-center gap-1.5 shadow-sm transition-colors"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>🖨️ พิมพ์รายงาน / Export to PDF (A4 ทั้ง 4 หน้า)</span>
-          </button>
+
+          {isMobile ? (
+            <>
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                disabled={isExporting}
+                className="px-4 py-1.5 text-xs font-semibold rounded bg-[#800020] hover:bg-[#5E0018] text-white flex items-center justify-center gap-1.5 shadow-sm transition-colors disabled:opacity-75"
+              >
+                {isExporting ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5" />
+                )}
+                <span>{isExporting ? 'กำลังสร้างไฟล์ PDF (A4 4 หน้า)...' : '📥 ดาวน์โหลด PDF (เวอร์ชัน A4 สมบูรณ์)'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-3 py-1.5 text-xs font-semibold rounded bg-white hover:bg-[#F4EFE6] text-[#5C6470] border border-[#E2D9CE] flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>🖨️ สั่งพิมพ์ (AirPrint)</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                disabled={isExporting}
+                className="px-3.5 py-1.5 text-xs font-semibold rounded bg-white hover:bg-[#F4EFE6] text-[#0A3143] border border-[#E2D9CE] flex items-center justify-center gap-1.5 transition-colors shadow-sm disabled:opacity-75"
+              >
+                {isExporting ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5 text-[#800020]" />
+                )}
+                <span>{isExporting ? 'กำลังสร้าง PDF...' : '📥 ดาวน์โหลด .PDF'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-4 py-1.5 text-xs font-semibold rounded bg-[#800020] hover:bg-[#5E0018] text-white flex items-center justify-center gap-1.5 shadow-sm transition-colors"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>🖨️ พิมพ์รายงาน / Save as PDF (A4)</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -219,7 +345,15 @@ export const AcademicPublicationReport: React.FC<AcademicPublicationReportProps>
       <div className="no-print bg-[#FDFBF7] border border-[#E2D9CE] rounded-md p-3 max-w-[900px] mx-auto flex items-start gap-2.5 text-xs text-[#5C6470]">
         <Info className="w-4 h-4 text-[#800020] shrink-0 mt-0.5" />
         <div className="leading-relaxed">
-          <strong className="text-[#0A3143] font-semibold">💡 เคล็ดลับการ Export to PDF ให้แบ่ง 4 หน้า A4 สมบูรณ์แบบ:</strong> ในหน้าต่างสั่งพิมพ์ของ Chrome/Edge ให้เลือก <b>Destination: &quot;Save as PDF&quot;</b>, <b>Paper size: &quot;A4&quot;</b>, <b>Margins: &quot;Default&quot;</b> และติ๊กเลือก <b>&quot;Background graphics&quot;</b> เพื่อให้สีตาราง ขอบกระดาษ และสัญลักษณ์ LaTeX ปรากฏคมชัดสมบูรณ์แบบทั้ง 4 หน้า
+          {isMobile ? (
+            <>
+              <strong className="text-[#0A3143] font-semibold">📱 โหมดมือถือ:</strong> แตะปุ่ม <b>&quot;ดาวน์โหลด PDF (เวอร์ชัน A4 สมบูรณ์)&quot;</b> เพื่อเซฟไฟล์ PDF ความคมชัดสูง 4 หน้า A4 เต็มตามสเปกคอมพิวเตอร์ลงเครื่องได้ทันที
+            </>
+          ) : (
+            <>
+              <strong className="text-[#0A3143] font-semibold">💡 เคล็ดลับการ Export to PDF ให้แบ่ง 4 หน้า A4 สมบูรณ์แบบ:</strong> ในหน้าต่างสั่งพิมพ์ของ Chrome/Edge ให้เลือก <b>Destination: &quot;Save as PDF&quot;</b>, <b>Paper size: &quot;A4&quot;</b>, <b>Margins: &quot;Default&quot;</b> และติ๊กเลือก <b>&quot;Background graphics&quot;</b> หรือกดปุ่มดาวน์โหลด .PDF เพื่อเซฟไฟล์โดยตรง
+            </>
+          )}
         </div>
       </div>
 
