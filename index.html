@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pile p–y Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="appbar">
+  <div class="appbar__inner">
+    <div class="appbar__mark" aria-hidden="true"></div>
+    <div class="appbar__text">
+      <h1 class="appbar__title">Pile p–y Analyzer</h1>
+      <p class="appbar__sub">โปรแกรมวิเคราะห์ผลการวัด strain gauge ของเสาเข็มรับแรงด้านข้าง เพื่อหา M, V, p, y และ p–y curve
+        <span class="appbar__methods">Polynomial 5 · B-spline linear · Cubic spline</span></p>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="ส่วนของโปรแกรม">
+  <div class="tabs__inner" role="tablist">
+    <button class="tab" role="tab" id="tab-input" aria-controls="panel-input" aria-selected="true" data-tab="input"><span class="tab__no">1</span>ข้อมูลนำเข้า</button>
+    <button class="tab" role="tab" id="tab-params" aria-controls="panel-params" aria-selected="false" tabindex="-1" data-tab="params"><span class="tab__no">2</span>พารามิเตอร์</button>
+    <button class="tab" role="tab" id="tab-results" aria-controls="panel-results" aria-selected="false" tabindex="-1" data-tab="results"><span class="tab__no">3</span>ผลลัพธ์</button>
+    <button class="tab" role="tab" id="tab-theory" aria-controls="panel-theory" aria-selected="false" tabindex="-1" data-tab="theory"><span class="tab__no">4</span>สมการและทฤษฎี</button>
+  </div>
+</nav>
+
+<div class="statusbar"><div class="statusbar__inner" id="status" role="status" aria-live="polite"></div></div>
+
+<main class="main">
+
+<!-- ====================== 1 · INPUT ====================== -->
+<section class="panel" id="panel-input" role="tabpanel" aria-labelledby="tab-input">
+  <div class="panel__grid panel__grid--input">
+
+  <div class="card">
+    <h2 class="card__title"><span class="step">1.1</span>ไฟล์ผลการทดสอบ</h2>
+    <div class="filepick">
+      <label class="btn btn--secondary filepick__btn" for="file">เลือกไฟล์…</label>
+      <input type="file" id="file" class="filepick__input" accept=".xlsx,.xls,.csv">
+      <span class="filepick__name" id="fileName">ยังไม่ได้เลือกไฟล์ (.xlsx, .xls, .csv)</span>
+    </div>
+    <div class="grid2 mt-12">
+      <label class="f"><span class="f__label">ชีต</span><select id="sheet"></select></label>
+      <label class="f"><span class="f__label">แถวสุดท้าย <span class="f__note">(เว้นว่าง = ถึงท้ายไฟล์)</span></span><input type="number" id="lastRow" min="1" step="1" data-persist></label>
+      <label class="f"><span class="f__label">แถวชื่อคอลัมน์</span><input type="number" id="hdrRow" min="1" step="1" value="1" data-persist></label>
+      <label class="f"><span class="f__label">แถวข้อมูลชุดแรก</span><input type="number" id="d1Row" min="1" step="1" value="2" data-persist></label>
+    </div>
+    <p class="hint">เลขแถวตรงกับเลขแถวใน Excel · สามารถเลือกแถวได้จากปุ่ม <b>H</b> หรือ <b>D1</b> ในตารางด้านล่าง
+      (<span class="legend-swatch legend-swatch--hdr"></span>แถวชื่อคอลัมน์ · <span class="legend-swatch legend-swatch--d1"></span>แถวข้อมูลชุดแรก)</p>
+    <div class="preview" id="preview"><div class="hint pad">ยังไม่ได้เลือกไฟล์</div></div>
+  </div>
+
+  <div class="card">
+    <h2 class="card__title"><span class="step">1.2</span>คอลัมน์ข้อมูล</h2>
+    <div class="grid2">
+      <label class="f"><span class="f__label">แรงที่หัวเสา F (N) — load cell</span><select id="fCol" data-persist></select></label>
+      <label class="f"><span class="f__label">LVDT (mm) — ใช้กับ BC (2), (3)</span><select id="lvCol" data-persist></select></label>
+    </div>
+    <h3 class="subhead">Strain gauge</h3>
+    <p class="hint mt-0">เลือกคอลัมน์ที่เป็น strain gauge และระบุ <b>ความลึกจากผิวดิน z (m)</b> ของแต่ละคอลัมน์</p>
+    <div class="toolrow">
+      <span class="toolrow__label">เลือกช่วงคอลัมน์</span>
+      <select id="rgFrom" class="w-80"></select><span>ถึง</span><select id="rgTo" class="w-80"></select>
+      <button class="btn btn--sm" id="rgApply" type="button">เลือกช่วงนี้</button>
+      <button class="btn btn--sm" id="rgClear" type="button">ล้างการเลือก</button>
+    </div>
+    <div class="toolrow">
+      <span class="toolrow__label">เติมความลึกอัตโนมัติ = ค่าในชื่อคอลัมน์ +</span>
+      <input type="number" id="depthOffset" step="0.01" value="0" class="w-80" data-persist><span class="toolrow__label">m</span>
+      <button class="btn btn--sm" id="fillDepth" type="button">เติมให้คอลัมน์ที่เลือก</button>
+    </div>
+    <div class="gtable" id="gtable"><div class="hint pad">กรุณาเลือกแถวชื่อคอลัมน์ก่อน</div></div>
+  </div>
+
+  </div>
+  <div class="panel__footer">
+    <button class="btn btn--secondary" type="button" data-goto="params">ถัดไป: พารามิเตอร์ →</button>
+  </div>
+</section>
+
+<!-- ====================== 2 · PARAMETERS ====================== -->
+<section class="panel" id="panel-params" role="tabpanel" aria-labelledby="tab-params" hidden>
+  <div class="panel__grid panel__grid--params">
+
+  <div class="card">
+    <h2 class="card__title"><span class="step">2.1</span>การแปลง strain เป็นโมเมนต์</h2>
+    <div class="grid2">
+      <label class="f"><span class="f__label">CF (N·m / µε)</span><input type="number" id="cf" step="any" data-persist></label>
+      <div></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="flip" data-persist><span><b>กลับเครื่องหมาย</b> (M = −ε × CF) · หากไม่เลือก M = ε × CF ตามเครื่องหมายของ strain</span></label>
+    <h3 class="subhead">Tare (zero offset)</h3>
+    <p class="hint mt-0">หักค่าของแถวข้อมูลชุดแรกออกจากทุกแถว สำหรับ:</p>
+    <label class="chk"><input type="checkbox" id="tareS" data-persist><span>strain gauge ทุกคอลัมน์</span></label>
+    <label class="chk"><input type="checkbox" id="tareF" data-persist><span>แรง F</span></label>
+    <label class="chk"><input type="checkbox" id="tareL" data-persist><span>LVDT</span></label>
+  </div>
+
+  <div class="card">
+    <h2 class="card__title"><span class="step">2.2</span>เสาเข็ม: วัสดุและหน้าตัด</h2>
+    <div class="grid2">
+      <label class="f"><span class="f__label">ความยาวฝัง L (m)</span><input type="number" id="L" step="any" value="0.9" data-persist></label>
+      <label class="f"><span class="f__label">ระยะจุดให้แรงเหนือผิวดิน e (m)</span><input type="number" id="e" step="any" value="0.035" data-persist></label>
+      <label class="f"><span class="f__label">E<sub>p</sub> (GPa)</span><input type="number" id="Ep" step="any" data-persist></label>
+      <label class="f"><span class="f__label">หน้าตัด</span><select id="sec" data-persist>
+        <option value="hollow">ท่อกลม (D, t)</option>
+        <option value="solid">กลมตัน (D)</option>
+        <option value="custom">กรอก I เอง</option>
+      </select></label>
+      <label class="f" id="wD"><span class="f__label">เส้นผ่านศูนย์กลางภายนอก D (mm)</span><input type="number" id="D" step="any" data-persist></label>
+      <label class="f" id="wt"><span class="f__label">ความหนา t (mm)</span><input type="number" id="t" step="any" data-persist></label>
+      <label class="f" id="wI" style="display:none"><span class="f__label">I (m⁴)</span><input type="text" id="Iin" placeholder="เช่น 2.536e-8" data-persist></label>
+    </div>
+    <div class="kv" id="secOut">I = – · E<sub>p</sub>I<sub>p</sub> = –</div>
+  </div>
+
+  <div class="card">
+    <h2 class="card__title"><span class="step">2.3</span>เงื่อนไขขอบเขต (Boundary conditions)</h2>
+    <h3 class="subhead mt-0">การ fit โมเมนต์</h3>
+    <p class="hint mt-0">ทุกวิธีใช้เงื่อนไขขอบเขตที่ผิวดิน z = 0 และที่ปลายเสาเข็ม z = L</p>
+    <ul class="bclist">
+      <li>z = 0 : M = −F·e , V = −F , p = 0</li>
+      <li>z = L : M = 0</li>
+    </ul>
+    <label class="chk"><input type="checkbox" id="polyML" checked data-persist><span>ใช้เงื่อนไข M(L) = 0 กับ Polynomial degree 5 ด้วย</span></label>
+    <h3 class="subhead">การแอ่นตัว y(z)</h3>
+    <p class="hint mt-0">สามารถเลือกหรือสลับได้จากแถบเครื่องมือในแท็บผลลัพธ์เช่นกัน</p>
+    <label class="chk"><input type="radio" name="bc" value="1" checked><span>(1) y(L) = 0 , θ(L) = 0</span></label>
+    <label class="chk"><input type="radio" name="bc" value="2"><span>(2) y(L) = 0 และ y ที่ระดับ LVDT = ค่า LVDT</span></label>
+    <label class="chk"><input type="radio" name="bc" value="3"><span>(3) y(0) = ค่า LVDT , y(L) = 0</span></label>
+    <div class="grid2 mt-8">
+      <label class="f"><span class="f__label">ความสูง LVDT เหนือผิวดิน h (m) <span class="f__note">— ใช้กับ (2)</span></span><input type="number" id="h" step="any" data-persist></label>
+      <div class="align-end"><label class="chk"><input type="checkbox" id="flipL" data-persist><span>กลับเครื่องหมาย LVDT</span></label></div>
+    </div>
+    <h3 class="subhead">เครื่องหมายของผลลัพธ์</h3>
+    <p class="hint mt-0">ไม่มีผลต่อการ fit M, V และเงื่อนไขขอบเขตของ M, V</p>
+    <label class="chk"><input type="checkbox" id="flipP" data-persist><span>กลับเครื่องหมายแรงต้านของดิน (p = +d²M/dz²)</span></label>
+    <label class="chk"><input type="checkbox" id="flipY" data-persist><span>กลับเครื่องหมายการแอ่นตัว (y = −∬M/EI) · ค่า LVDT ใน BC (2), (3) จะเทียบกับ y หลังกลับเครื่องหมาย</span></label>
+  </div>
+
+  <div class="card">
+    <h2 class="card__title"><span class="step">2.4</span>รายการที่ต้องการแสดงผล</h2>
+    <label class="f"><span class="f__label">ค่า F สำหรับกราฟ profile (N) <span class="f__note">คั่นด้วยจุลภาค</span></span><input type="text" id="fTargets" value="110, 220, 330, 440" data-persist></label>
+    <label class="f mt-8"><span class="f__label">ความลึกสำหรับ p–y curve (m) <span class="f__note">คั่นด้วยจุลภาค</span></span><input type="text" id="pyDepths" value="0.1, 0.2, 0.3, 0.4" data-persist></label>
+    <label class="f mt-8"><span class="f__label">ระยะห่างความลึกของเส้น profile, Δz (m)</span><input type="number" id="dzStep" step="any" min="0" value="0.01" data-persist></label>
+    <p class="hint">ใช้กับเส้น M, V, p, y, strain และไฟล์ CSV profile · จุดที่พล็อตคือ z = 0, Δz, 2Δz, … และสิ้นสุดที่ z = L เสมอ</p>
+    <h3 class="subhead">จุดบน p–y curve</h3>
+    <p class="hint mt-0">เว้นว่างทั้ง 3 ช่อง = ใช้ข้อมูลทุกแถว</p>
+    <div class="grid3">
+      <label class="f"><span class="f__label">F ต่ำสุด (N)</span><input type="number" id="pyFmin" step="any" data-persist></label>
+      <label class="f"><span class="f__label">F สูงสุด (N)</span><input type="number" id="pyFmax" step="any" data-persist></label>
+      <label class="f"><span class="f__label">ระยะห่าง ΔF (N)</span><input type="number" id="pyFstep" step="any" min="0" data-persist></label>
+    </div>
+    <p class="hint">ค่า F เป้าหมาย = F<sub>min</sub>, F<sub>min</sub>+ΔF, … และสิ้นสุดที่ F<sub>max</sub> เสมอ · แต่ละค่าใช้แถวที่มี F ใกล้เคียงที่สุด</p>
+    <p class="hint">โปรแกรมเลือกแถวข้อมูลที่มี F ใกล้เคียงค่าที่กำหนดที่สุด และแสดงค่า F จริงพร้อมเลขแถวไว้ในกราฟและตาราง</p>
+  </div>
+
+  </div>
+  <div class="panel__footer panel__footer--run">
+    <button class="btn btn--secondary" type="button" data-goto="input">← ข้อมูลนำเข้า</button>
+    <button class="btn btn--primary" id="run" type="button">วิเคราะห์</button>
+  </div>
+</section>
+
+<!-- ====================== 3 · RESULTS ====================== -->
+<section class="panel" id="panel-results" role="tabpanel" aria-labelledby="tab-results" hidden>
+  <div class="results" id="results">
+    <div class="toolbar">
+      <div class="toolbar__group"><span class="toolbar__label">วิธี fit</span>
+        <div class="seg" id="segMethod">
+          <button type="button" data-v="poly" class="on">Polynomial degree 5</button>
+          <button type="button" data-v="lin">B-spline linear</button>
+          <button type="button" data-v="cub">Cubic spline</button>
+        </div>
+      </div>
+      <div class="toolbar__group"><span class="toolbar__label">BC การแอ่นตัว</span>
+        <div class="seg" id="segBC">
+          <button type="button" data-v="1" class="on">(1) y(L)=0, θ(L)=0</button>
+          <button type="button" data-v="2">(2) y(L)=0 + LVDT</button>
+          <button type="button" data-v="3">(3) y(0)=LVDT, y(L)=0</button>
+        </div>
+      </div>
+      <div class="toolbar__group toolbar__group--end">
+        <span class="toolbar__label">ส่งออก</span>
+        <button class="btn btn--sm" id="expProf" type="button">CSV: profile</button>
+        <button class="btn btn--sm" id="expPy" type="button">CSV: p–y</button>
+      </div>
+    </div>
+    <div id="resBody"><div class="empty">กรุณากรอกข้อมูลในแท็บ <b>ข้อมูลนำเข้า</b> และ <b>พารามิเตอร์</b> ให้ครบถ้วน แล้วกด <b>วิเคราะห์</b></div></div>
+  </div>
+</section>
+
+<!-- ====================== 4 · THEORY ====================== -->
+<section class="panel" id="panel-theory" role="tabpanel" aria-labelledby="tab-theory" hidden>
+  <div class="eqs" id="eqs"><div class="empty">สมการจะแสดงตามวิธี fit และเงื่อนไขขอบเขตที่ใช้ หลังจากกด <b>วิเคราะห์</b></div></div>
+</section>
+
+</main>
+<footer class="appfoot">Pile p–y Analyzer</footer>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
