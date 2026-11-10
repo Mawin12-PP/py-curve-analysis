@@ -21,6 +21,8 @@ export type RefHandle = {
   eval<T = any>(expr: string): T;
   /** run a scenario on a fresh Ref page (optionally with pre-seeded localStorage) */
   drive(s: Scenario, seed?: Record<string, string>): Promise<Capture>;
+  /** a fresh Ref page plus its workbook loader, for step-by-step tests */
+  fresh(seed?: Record<string, string>): { win: any; sinks: Sinks; loadFile: (name: string, data: Uint8Array) => void };
 };
 
 function makeWindow(seed?: Record<string, string>) {
@@ -64,6 +66,10 @@ export async function loadRef(): Promise<RefHandle> {
       cap.R = win.eval("S.R");
       cap.win = win;
       return cap;
+    },
+    fresh(seed?: Record<string, string>) {
+      const { win, sinks } = makeWindow(seed);
+      return { win, sinks, loadFile: refLoadFile(win) };
     },
   };
 }
