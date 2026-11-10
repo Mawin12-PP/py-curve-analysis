@@ -6,9 +6,11 @@ export type Sinks = {
   plotOrder: string[];
   tex: string[];
   downloads: { name: string; text: string }[];
+  /** figures rendered with Plotly.toImage (report) */
+  images: { fig: any; opts: any }[];
 };
 
-export const newSinks = (): Sinks => ({ plots: {}, plotOrder: [], tex: [], downloads: [] });
+export const newSinks = (): Sinks => ({ plots: {}, plotOrder: [], tex: [], downloads: [], images: [] });
 
 export const plotlyStub = (sinks: Sinks) => ({
   newPlot(id: string | HTMLElement, data: unknown[], layout: unknown, config: unknown) {
@@ -18,6 +20,7 @@ export const plotlyStub = (sinks: Sinks) => ({
     return Promise.resolve();
   },
   Plots: { resize() { return Promise.resolve(); } },
+  toImage(fig: unknown, opts: unknown) { sinks.images.push({ fig, opts }); return Promise.resolve("data:image/png;base64,AA=="); },
   purge() {},
 });
 
