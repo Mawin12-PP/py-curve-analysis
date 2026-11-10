@@ -26,4 +26,6 @@ export type Capture = {
   tex: string[];
   tableText: string;
   storage: Record<string, string>;
+  /** the page's window, for test-specific inspection */
+  win?: any;
 };

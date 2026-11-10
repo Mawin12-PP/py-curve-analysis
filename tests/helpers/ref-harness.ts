@@ -62,6 +62,7 @@ export async function loadRef(): Promise<RefHandle> {
       const { win, sinks } = makeWindow(seed);
       const cap = await driveDom(win, sinks, s, refLoadFile(win));
       cap.R = win.eval("S.R");
+      cap.win = win;
       return cap;
     },
   };
