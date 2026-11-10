@@ -1,0 +1,998 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pile p–y Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#ffffff; --ink:#1f2430; --muted:#5d6676; --line:#dfe3ea;
+  --accent:#1f5fbf; --accent-soft:#e8f0fc; --warn:#b45309; --warn-soft:#fff6e6;
+  --err:#b42318; --err-soft:#fdecea; --ok:#067647; --ok-soft:#e7f6ee;
+  --radius:10px; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Thai',system-ui,sans-serif;font-size:14px;line-height:1.5}
+header.top{background:#16243d;color:#fff;padding:14px 20px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+header.top h1{font-size:18px;margin:0;font-weight:600}
+header.top span{color:#b9c6dc;font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(340px,440px) 1fr;gap:16px;padding:16px;align-items:start}
+@media (max-width:1000px){.layout{grid-template-columns:1fr;padding:12px 16px}}
+.inputs{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{min-width:0}
+@media (min-width:1001px){.inputs{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-right:4px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 14px 12px}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.step{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:600;flex:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 10px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}
+label.f b{color:var(--ink);font-weight:500}
+input[type=number],input[type=text],select{font:inherit;font-size:13.5px;padding:6px 8px;border:1px solid #c9cfd9;border-radius:7px;background:#fff;color:var(--ink);width:100%;min-width:0}
+input:focus,select:focus{outline:2px solid #9ec0f5;border-color:var(--accent)}
+input.bad{border-color:var(--err);background:var(--err-soft)}
+.chk{display:flex;align-items:flex-start;gap:7px;font-size:13px;margin:4px 0}
+.chk input{margin-top:3px}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.btn{font:inherit;font-size:13.5px;border:1px solid #c9cfd9;background:#fff;border-radius:7px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+.btn:hover{background:#f1f4f8}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;padding:9px 16px}
+.btn.primary:hover{background:#1a52a6}
+.btn.sm{font-size:12.5px;padding:4px 9px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.preview{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+table.pv{border-collapse:collapse;font-size:12px;font-family:var(--mono)}
+table.pv th,table.pv td{border-bottom:1px solid #eef0f4;border-right:1px solid #eef0f4;padding:2px 6px;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+table.pv thead th{position:sticky;top:0;background:#f7f8fa;z-index:1;font-weight:600}
+table.pv td.rn{background:#f7f8fa;color:var(--muted);text-align:right;position:sticky;left:0}
+table.pv tr.hdr td{background:#e8f0fc;font-weight:600}
+table.pv tr.d1 td{background:#e7f6ee}
+table.pv tr.skip td{color:#a3aab6}
+.gtable{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+table.gt{border-collapse:collapse;width:100%;font-size:12.5px}
+table.gt th,table.gt td{padding:4px 6px;border-bottom:1px solid #eef0f4;text-align:left}
+table.gt thead th{position:sticky;top:0;background:#f7f8fa;z-index:1}
+table.gt td.name{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.gt input[type=number]{width:92px;padding:3px 6px}
+table.gt tr.on{background:#f3f7fe}
+.kv{font-family:var(--mono);font-size:12.5px;background:#f7f8fa;border:1px solid var(--line);border-radius:7px;padding:6px 8px;margin-top:8px}
+.bclist{font-size:12.5px;margin:6px 0 0;padding-left:18px}
+.bclist li{margin:2px 0}
+.msg{border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px;white-space:pre-line}
+.msg.err{background:var(--err-soft);color:var(--err);border:1px solid #f5c2bd}
+.msg.warn{background:var(--warn-soft);color:var(--warn);border:1px solid #f3d6a6}
+.msg.ok{background:var(--ok-soft);color:var(--ok);border:1px solid #b5e3c8}
+.results{display:flex;flex-direction:column;gap:12px;min-width:0}
+.toolbar{position:sticky;top:0;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:1px solid #c9cfd9;border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;border:0;background:#fff;padding:6px 12px;cursor:pointer;border-right:1px solid #c9cfd9;color:var(--ink)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#fff;font-weight:600}
+.tlabel{font-size:12px;color:var(--muted);margin-right:4px}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:1400px){.charts{grid-template-columns:minmax(0,1fr)}}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:6px;min-width:0}
+.chart .plot{width:100%;height:460px}
+.chart.wide{grid-column:1/-1}
+.chart.wide .plot{height:520px}
+.eqs{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;overflow-x:auto}
+.eqs h3{font-size:14px;margin:12px 0 4px}
+.eqs h3:first-child{margin-top:0}
+.eqs p{margin:4px 0;font-size:13px;color:var(--muted)}
+.tablewrap{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px;overflow-x:auto}
+table.res{border-collapse:collapse;font-size:12.5px;width:100%}
+table.res th,table.res td{border-bottom:1px solid #eef0f4;padding:5px 8px;text-align:right;white-space:nowrap}
+table.res th{background:#f7f8fa;font-weight:600}
+table.res td:first-child,table.res th:first-child{text-align:left}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.empty{background:var(--panel);border:1px dashed #c2c8d2;border-radius:var(--radius);padding:40px 20px;text-align:center;color:var(--muted)}
+.mono{font-family:var(--mono)}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Pile p–y Analyzer</h1>
+  <span>วิเคราะห์ strain gauge เสาเข็มรับแรงด้านข้าง → M, V, p, y และ p–y curve (Polynomial 5 · B-spline linear · Cubic spline)</span>
+</header>
+
+<div class="layout">
+<!-- ====================== INPUTS ====================== -->
+<div class="inputs">
+
+  <div class="card">
+    <h2><span class="step">1</span>ไฟล์ผลการทดสอบ</h2>
+    <input type="file" id="file" accept=".xlsx,.xls,.csv">
+    <div class="grid2" style="margin-top:8px">
+      <label class="f"><b>ชีต</b><select id="sheet"></select></label>
+      <label class="f"><b>แถวสุดท้าย (เว้นว่าง = ถึงท้ายไฟล์)</b><input type="number" id="lastRow" min="1" step="1" data-persist></label>
+      <label class="f"><b>แถวชื่อคอลัมน์</b><input type="number" id="hdrRow" min="1" step="1" value="1" data-persist></label>
+      <label class="f"><b>แถวข้อมูลชุดแรก</b><input type="number" id="d1Row" min="1" step="1" value="2" data-persist></label>
+    </div>
+    <p class="hint">เลขแถวตรงกับ Excel · คลิกปุ่ม <b>H</b> หรือ <b>D1</b> ในตารางเพื่อเลือกแถวได้เช่นกัน (สีฟ้า = ชื่อคอลัมน์, สีเขียว = ข้อมูลชุดแรก)</p>
+    <div class="preview" id="preview"><div class="hint" style="padding:10px">ยังไม่ได้เลือกไฟล์</div></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">2</span>คอลัมน์ข้อมูล</h2>
+    <div class="grid2">
+      <label class="f"><b>แรงที่หัวเสา F (N) – load cell</b><select id="fCol" data-persist></select></label>
+      <label class="f"><b>LVDT (mm) – สำหรับ BC (2), (3)</b><select id="lvCol" data-persist></select></label>
+    </div>
+    <p class="hint" style="margin-top:10px"><b>Strain gauge</b> — ติ๊กเลือกคอลัมน์ แล้วกรอก <b>ความลึกวัดจากผิวดิน z (m)</b> ของแต่ละคอลัมน์</p>
+    <div class="row" style="margin-top:4px">
+      <span class="tlabel">เลือกช่วง</span>
+      <select id="rgFrom" style="width:80px"></select><span>ถึง</span><select id="rgTo" style="width:80px"></select>
+      <button class="btn sm" id="rgApply">เลือกช่วงนี้</button>
+      <button class="btn sm" id="rgClear">ล้างการเลือก</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <span class="tlabel">ช่วยเติมความลึก = ค่าในชื่อคอลัมน์ +</span>
+      <input type="number" id="depthOffset" step="0.01" value="0" style="width:80px" data-persist><span class="tlabel">m</span>
+      <button class="btn sm" id="fillDepth">เติมให้คอลัมน์ที่เลือก</button>
+    </div>
+    <div class="gtable" id="gtable"><div class="hint" style="padding:10px">เลือกแถวชื่อคอลัมน์ก่อน</div></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">3</span>แปลง strain → moment</h2>
+    <div class="grid2">
+      <label class="f"><b>CF (N·m / µε)</b><input type="number" id="cf" step="any" data-persist></label>
+      <div></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="flip" data-persist><span><b>กลับเครื่องหมาย</b> (M = −ε × CF) · ไม่ติ๊ก = M = ε × CF ตามเครื่องหมายของ strain</span></label>
+    <p class="hint" style="margin-top:8px"><b>Tare (zero offset)</b> — ลบค่าของแถวข้อมูลชุดแรกออกจากทุกแถว:</p>
+    <label class="chk"><input type="checkbox" id="tareS" data-persist><span>strain gauge ทุกคอลัมน์</span></label>
+    <label class="chk"><input type="checkbox" id="tareF" data-persist><span>แรง F</span></label>
+    <label class="chk"><input type="checkbox" id="tareL" data-persist><span>LVDT</span></label>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">4</span>เสาเข็ม: วัสดุและหน้าตัด</h2>
+    <div class="grid2">
+      <label class="f"><b>ความยาวฝัง L (m)</b><input type="number" id="L" step="any" value="0.9" data-persist></label>
+      <label class="f"><b>ระยะจุดให้แรงเหนือผิวดิน e (m)</b><input type="number" id="e" step="any" value="0.035" data-persist></label>
+      <label class="f"><b>E<sub>p</sub> (GPa)</b><input type="number" id="Ep" step="any" data-persist></label>
+      <label class="f"><b>หน้าตัด</b><select id="sec" data-persist>
+        <option value="hollow">ท่อกลม (D, t)</option>
+        <option value="solid">กลมตัน (D)</option>
+        <option value="custom">กรอก I เอง</option>
+      </select></label>
+      <label class="f" id="wD"><b>เส้นผ่านศูนย์กลางนอก D (mm)</b><input type="number" id="D" step="any" data-persist></label>
+      <label class="f" id="wt"><b>ความหนา t (mm)</b><input type="number" id="t" step="any" data-persist></label>
+      <label class="f" id="wI" style="display:none"><b>I (m⁴)</b><input type="text" id="Iin" placeholder="เช่น 2.536e-8" data-persist></label>
+    </div>
+    <div class="kv" id="secOut">I = – · E<sub>p</sub>I<sub>p</sub> = –</div>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">5</span>Boundary conditions</h2>
+    <p class="hint" style="margin-top:0"><b>การ fit โมเมนต์</b> (ทุกวิธีใช้ BC ที่ผิวดิน z = 0 และปลายเสาเข็ม z = L)</p>
+    <ul class="bclist">
+      <li>z = 0 : M = −F·e , V = −F , p = 0</li>
+      <li>z = L : M = 0</li>
+    </ul>
+    <label class="chk"><input type="checkbox" id="polyML" checked data-persist><span>ใช้ M(L) = 0 กับ Polynomial degree 5 ด้วย</span></label>
+    <p class="hint" style="margin-top:10px"><b>การแอ่น y(z)</b> — เลือก/สลับได้ที่แถบผลลัพธ์ด้านขวาด้วย</p>
+    <label class="chk"><input type="radio" name="bc" value="1" checked><span>(1) y(L) = 0 , θ(L) = 0</span></label>
+    <label class="chk"><input type="radio" name="bc" value="2"><span>(2) y(L) = 0 + y ที่ระดับ LVDT = ค่า LVDT</span></label>
+    <label class="chk"><input type="radio" name="bc" value="3"><span>(3) y(0) = ค่า LVDT , y(L) = 0</span></label>
+    <div class="grid2" style="margin-top:6px">
+      <label class="f"><b>ความสูง LVDT เหนือผิวดิน h (m) – ใช้กับ (2)</b><input type="number" id="h" step="any" data-persist></label>
+      <div style="display:flex;align-items:flex-end"><label class="chk"><input type="checkbox" id="flipL" data-persist><span>กลับเครื่องหมาย LVDT</span></label></div>
+    </div>
+    <p class="hint" style="margin-top:10px"><b>เครื่องหมายผลลัพธ์</b> (ไม่กระทบการ fit M, V และ BC ของ M, V)</p>
+    <label class="chk"><input type="checkbox" id="flipP" data-persist><span>กลับเครื่องหมาย soil reaction (p = +d²M/dz²)</span></label>
+    <label class="chk"><input type="checkbox" id="flipY" data-persist><span>กลับเครื่องหมาย deflection (y = −∬M/EI) · ค่า LVDT ใน BC (2), (3) จะเทียบกับ y หลังกลับเครื่องหมาย</span></label>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">6</span>สิ่งที่ต้องการแสดง</h2>
+    <label class="f"><b>ค่า F สำหรับกราฟ profile (N) คั่นด้วยจุลภาค</b><input type="text" id="fTargets" value="110, 220, 330, 440" data-persist></label>
+    <label class="f" style="margin-top:8px"><b>ความลึกสำหรับ p–y curve (m) คั่นด้วยจุลภาค</b><input type="text" id="pyDepths" value="0.1, 0.2, 0.3, 0.4" data-persist></label>
+    <label class="f" style="margin-top:8px"><b>Step ความลึกของเส้น profile, Δz (m)</b><input type="number" id="dzStep" step="any" min="0" value="0.01" data-persist></label>
+    <p class="hint">ใช้กับเส้น M, V, p, y, strain และไฟล์ CSV profile · จุดพล็อตคือ z = 0, Δz, 2Δz, … และปิดท้ายที่ z = L เสมอ</p>
+    <p class="hint" style="margin-top:10px"><b>จุดบน p–y curve</b> — เว้นว่างทั้ง 3 ช่อง = ใช้ทุกแถวข้อมูล</p>
+    <div class="grid3">
+      <label class="f"><b>F น้อยที่สุด (N)</b><input type="number" id="pyFmin" step="any" data-persist></label>
+      <label class="f"><b>F มากที่สุด (N)</b><input type="number" id="pyFmax" step="any" data-persist></label>
+      <label class="f"><b>Step ΔF (N)</b><input type="number" id="pyFstep" step="any" min="0" data-persist></label>
+    </div>
+    <p class="hint">ค่า F เป้าหมาย = F<sub>min</sub>, F<sub>min</sub>+ΔF, … และปิดท้ายที่ F<sub>max</sub> เสมอ · แต่ละค่าใช้แถวที่มี F ใกล้ที่สุด</p>
+    <p class="hint">โปรแกรมจะเลือกแถวข้อมูลที่มี F ใกล้ค่าที่กรอกที่สุด และแสดงค่า F จริงกับเลขแถวไว้ในกราฟและตาราง</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" id="run">วิเคราะห์</button>
+    </div>
+    <div id="status"></div>
+  </div>
+</div>
+
+<!-- ====================== RESULTS ====================== -->
+<div class="results" id="results">
+  <div class="toolbar">
+    <div><span class="tlabel">วิธี fit</span>
+      <div class="seg" id="segMethod">
+        <button data-v="poly" class="on">Polynomial degree 5</button>
+        <button data-v="lin">B-spline linear</button>
+        <button data-v="cub">Cubic spline</button>
+      </div>
+    </div>
+    <div><span class="tlabel">BC การแอ่น</span>
+      <div class="seg" id="segBC">
+        <button data-v="1" class="on">(1) y(L)=0, θ(L)=0</button>
+        <button data-v="2">(2) y(L)=0 + LVDT</button>
+        <button data-v="3">(3) y(0)=LVDT, y(L)=0</button>
+      </div>
+    </div>
+    <div class="row" style="margin-left:auto">
+      <button class="btn sm" id="expProf">CSV: profile</button>
+      <button class="btn sm" id="expPy">CSV: p–y</button>
+    </div>
+  </div>
+  <div id="resBody"><div class="empty">กรอกข้อมูลด้านซ้ายให้ครบ แล้วกด <b>วิเคราะห์</b></div></div>
+</div>
+</div>
+
+<script>
+"use strict";
+/* ================================================================
+   Utilities
+   ================================================================ */
+const $ = id => document.getElementById(id);
+const COLORS = ["#1f5fbf","#c2410c","#047857","#7c3aed","#b91c1c","#0e7490","#a16207","#be185d","#374151","#4d7c0f"];
+const num = v => (v === null || v === undefined || v === "") ? NaN : (typeof v === "number" ? v : Number(String(v).trim()));
+const fmt = (v, d=3) => Number.isFinite(v) ? (Math.abs(v) >= 1e4 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(d) : v.toFixed(d)) : "–";
+const parseList = s => String(s||"").split(/[,;\s]+/).map(Number).filter(Number.isFinite);
+const store = {
+  get(k){ try{ return localStorage.getItem("pya:"+k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem("pya:"+k, v); }catch(e){} }
+};
+
+/* Gaussian elimination with partial pivoting: solves A x = b (A n×n) */
+function solve(A, b){
+  const n = b.length, M = A.map((r,i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++){
+    let p = c;
+    for (let r = c+1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    if (Math.abs(M[p][c]) < 1e-300) throw new Error("ระบบสมการเอกฐาน (singular)");
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r = c+1; r < n; r++){
+      const f = M[r][c] / M[c][c];
+      for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+    }
+  }
+  const x = new Array(n).fill(0);
+  for (let r = n-1; r >= 0; r--){
+    let s = M[r][n];
+    for (let k = r+1; k < n; k++) s -= M[r][k] * x[k];
+    x[r] = s / M[r][r];
+  }
+  return x;
+}
+/* Least squares: minimise Σ (y_i − Σ_k c_k B_k(i))²  via normal equations */
+function lsq(basis, y){
+  const m = basis.length;
+  const A = Array.from({length:m}, (_,i) => Array.from({length:m}, (_,j) => basis[i].reduce((s,v,k) => s + v*basis[j][k], 0)));
+  const b = basis.map(Bi => Bi.reduce((s,v,k) => s + v*y[k], 0));
+  return solve(A, b);
+}
+
+/* ---------- Piecewise polynomial (pp): breaks b[0..n], coefs c[i] in local t = z − b[i] ---------- */
+function ppPiece(pp, z){
+  const b = pp.b; let lo = 0, hi = b.length - 2;
+  if (z <= b[0]) return 0;
+  if (z >= b[hi]) return hi;
+  while (lo < hi){ const mid = (lo + hi + 1) >> 1; if (b[mid] <= z) lo = mid; else hi = mid - 1; }
+  return lo;
+}
+function ppEval(pp, z){
+  const i = ppPiece(pp, z), c = pp.c[i], t = z - pp.b[i];
+  let s = 0; for (let k = c.length - 1; k >= 0; k--) s = s*t + c[k];
+  return s;
+}
+const ppDeriv = pp => ({ b: pp.b, c: pp.c.map(c => c.length > 1 ? c.slice(1).map((v,k) => v*(k+1)) : [0]) });
+const ppScale = (pp, s) => ({ b: pp.b, c: pp.c.map(c => c.map(v => v*s)) });
+/* exact integral from b[0]: F(b[0]) = start, continuous across breaks */
+function ppInteg(pp, start=0){
+  const c2 = []; let K = start;
+  for (let i = 0; i < pp.c.length; i++){
+    const ci = [K, ...pp.c[i].map((v,k) => v/(k+1))];
+    c2.push(ci);
+    const h = pp.b[i+1] - pp.b[i];
+    let s = 0; for (let k = ci.length - 1; k >= 0; k--) s = s*h + ci[k];
+    K = s;
+  }
+  return { b: pp.b, c: c2 };
+}
+const linInterp = (X, Y, x) => {
+  if (x <= X[0]) return Y[0];
+  for (let i = 0; i < X.length - 1; i++) if (x <= X[i+1]) return Y[i] + (Y[i+1]-Y[i])*(x-X[i])/(X[i+1]-X[i]);
+  return Y[Y.length-1];
+};
+
+/* ================================================================
+   Fitting methods  (z sorted ascending, M in N·m, F in N)
+   ================================================================ */
+function fitPoly(z, M, F, P){
+  const { L, e } = P;
+  const a = [-F*e, -F, 0, 0, 0, 0];
+  const r = z.map((zi,i) => M[i] + F*e + F*zi);
+  if (P.polyML){
+    if (z.length < 2) throw new Error("Polynomial (มี M(L)=0) ต้องมี gauge อย่างน้อย 2 ตัว");
+    const L2 = L*L, L5 = L**5, K = F*e + F*L;
+    const b3 = z.map(zi => zi**3 - zi**5/L2);
+    const b4 = z.map(zi => zi**4 - zi**5/L);
+    const rr = r.map((ri,i) => ri - K*z[i]**5/L5);
+    const [a3, a4] = lsq([b3, b4], rr);
+    a[3] = a3; a[4] = a4; a[5] = (K - a3*L**3 - a4*L**4)/L5;
+  } else {
+    if (z.length < 3) throw new Error("Polynomial ต้องมี gauge อย่างน้อย 3 ตัว");
+    const [a3, a4, a5] = lsq([z.map(v=>v**3), z.map(v=>v**4), z.map(v=>v**5)], r);
+    a[3] = a3; a[4] = a4; a[5] = a5;
+  }
+  const Mpp = { b: [0, L], c: [a] };
+  const Vpp = ppDeriv(Mpp), ppp = ppScale(ppDeriv(Vpp), -1);
+  const Mfit = z.map(v => ppEval(Mpp, v));
+  const mean = M.reduce((s,v)=>s+v,0)/M.length;
+  const ssr = M.reduce((s,v,i)=>s+(v-Mfit[i])**2,0), sst = M.reduce((s,v)=>s+(v-mean)**2,0);
+  return { Mpp, V: x => ppEval(Vpp, x), p: x => ppEval(ppp, x), coef: a,
+           R2: sst > 0 ? 1 - ssr/sst : NaN, RMSE: Math.sqrt(ssr/M.length) };
+}
+function nodesOf(z, M, F, P){
+  return { Z: [0, ...z, P.L], MM: [-F*P.e, ...M, 0] };
+}
+function fitLinear(z, M, F, P){
+  const { Z, MM } = nodesOf(z, M, F, P), n = Z.length - 1;
+  if (n < 2) throw new Error("B-spline linear ต้องมีจุดอย่างน้อย 3 จุด");
+  const c = [];
+  for (let i = 0; i < n; i++) c.push([MM[i], (MM[i+1]-MM[i])/(Z[i+1]-Z[i])]);
+  const Mpp = { b: Z, c };
+  const Vn = new Array(n+1), pn = new Array(n+1);
+  Vn[0] = -F; pn[0] = 0;                                   // BC at z = 0
+  for (let i = 1; i < n; i++){
+    const h1 = Z[i]-Z[i-1], h2 = Z[i+1]-Z[i];
+    Vn[i] = -h2/(h1*(h1+h2))*MM[i-1] + (h2-h1)/(h1*h2)*MM[i] + h1/(h2*(h1+h2))*MM[i+1];
+    pn[i] = -2*( MM[i-1]/(h1*(h1+h2)) - MM[i]/(h1*h2) + MM[i+1]/(h2*(h1+h2)) );
+  }
+  { // z = L : one-sided 3-point formulas on nodes n-2, n-1, n
+    const h1 = Z[n-1]-Z[n-2], h2 = Z[n]-Z[n-1];
+    Vn[n] = h2/(h1*(h1+h2))*MM[n-2] - (h1+h2)/(h1*h2)*MM[n-1] + (h1+2*h2)/(h2*(h1+h2))*MM[n];
+    pn[n] = -2*( MM[n-2]/(h1*(h1+h2)) - MM[n-1]/(h1*h2) + MM[n]/(h2*(h1+h2)) );
+  }
+  return { Mpp, V: x => linInterp(Z, Vn, x), p: x => linInterp(Z, pn, x), nodes: { Z, MM, Vn, pn } };
+}
+function fitCubic(z, M, F, P){
+  // nodes: (0, −F·e), free knot (z1/2, Mk), gauges (z_i, M_i), (L, 0)
+  const base = nodesOf(z, M, F, P);
+  const zk = base.Z[1] / 2;
+  const Z = [0, zk, ...base.Z.slice(1)], n = Z.length - 1;
+  if (n < 3) throw new Error("Cubic spline ต้องมีจุดอย่างน้อย 3 จุด");
+  const h = []; for (let i = 0; i < n; i++) h.push(Z[i+1]-Z[i]);
+  // for a given Mk: m = M''(nodes) from S''(0)=0, S'(0)=-F and C² continuity (linear in Mk)
+  const mOf = Mk => {
+    const MM = [base.MM[0], Mk, ...base.MM.slice(1)];
+    const A = Array.from({length:n+1}, () => new Array(n+1).fill(0)), b = new Array(n+1).fill(0);
+    A[0][0] = 1; b[0] = 0;                                 // S''(0) = 0  (p = 0)
+    A[1][0] = -h[0]/3; A[1][1] = -h[0]/6;                  // S'(0) = -F  (V = -F)
+    b[1] = -F - (MM[1]-MM[0])/h[0];
+    for (let i = 1; i < n; i++){                           // C² continuity at interior nodes
+      const r = i + 1;
+      A[r][i-1] = h[i-1]; A[r][i] = 2*(h[i-1]+h[i]); A[r][i+1] = h[i];
+      b[r] = 6*((MM[i+1]-MM[i])/h[i] - (MM[i]-MM[i-1])/h[i-1]);
+    }
+    return solve(A, b);
+  };
+  // ∫(S'')² dz as inner product (S'' linear per interval)
+  const ip = (a, b) => { let s = 0; for (let i = 0; i < n; i++) s += h[i]/6*(2*a[i]*b[i] + a[i]*b[i+1] + a[i+1]*b[i] + 2*a[i+1]*b[i+1]); return s; };
+  const u = mOf(0), w = mOf(1).map((v,i) => v - u[i]);
+  const Mk = -ip(u, w) / ip(w, w);                         // minimise ∫(M'')² dz
+  const MM = [base.MM[0], Mk, ...base.MM.slice(1)];
+  const m = u.map((v,i) => v + Mk*w[i]);
+  const c = [];
+  for (let i = 0; i < n; i++){
+    c.push([MM[i], (MM[i+1]-MM[i])/h[i] - h[i]*(2*m[i]+m[i+1])/6, m[i]/2, (m[i+1]-m[i])/(6*h[i])]);
+  }
+  const Mpp = { b: Z, c };
+  const Vpp = ppDeriv(Mpp), ppp = ppScale(ppDeriv(Vpp), -1);
+  return { Mpp, V: x => ppEval(Vpp, x), p: x => ppEval(ppp, x), m, nodes: { Z, MM }, knot: { z: zk, M: Mk } };
+}
+
+/* ================================================================
+   Deflection  (EI y'' = M, z positive downward, y in m internally)
+   ================================================================ */
+function yAbove(s, C1, C2, F, P){          // deflection at height s above ground (z = −s)
+  const { e, EI } = P;
+  const Fm = -F;                           // above ground: M = −F(e + z), V = −F
+  if (s <= e) return C1 - C2*s + Fm/EI*(e*s*s/2 - s**3/6);
+  const ye = C1 - C2*e + Fm/EI*(e**3/3);
+  const te = C2 - Fm*e*e/(2*EI);
+  return ye - te*(s - e);
+}
+function deflection(Mpp, F, P, bc, lv){
+  const th = ppInteg(ppScale(Mpp, 1/P.EI), 0), Yp = ppInteg(th, 0);
+  const L = P.L, YL = ppEval(Yp, L), TL = ppEval(th, L);
+  let C1, C2;
+  if (bc === 1){ C2 = -TL; C1 = -YL - C2*L; }
+  else if (bc === 2){
+    const A = yAbove(P.h, 0, 0, F, P);
+    C2 = (-YL - lv + A)/(L + P.h); C1 = -YL - C2*L;
+  } else { C1 = lv; C2 = (-YL - C1)/L; }
+  return {
+    y: z => z >= 0 ? ppEval(Yp, z) + C1 + C2*z : yAbove(-z, C1, C2, F, P),
+    th: z => ppEval(th, z) + C2,
+    y0: C1, th0: C2
+  };
+}
+
+/* ================================================================
+   State, file handling
+   ================================================================ */
+const S = { wb:null, fileName:"", aoa:[], r0:0, c0:0, ncol:0, gauges:{}, method:"poly", bc:1, R:null };
+
+$("file").addEventListener("change", ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = e => {
+    try {
+      S.wb = XLSX.read(new Uint8Array(e.target.result), { type:"array" });
+      S.fileName = f.name.replace(/\.[^.]+$/, "");
+      $("sheet").innerHTML = S.wb.SheetNames.map(n => `<option>${esc(n)}</option>`).join("");
+      selectSheet(S.wb.SheetNames[0]);
+    } catch(err){ setStatus("err", "อ่านไฟล์ไม่สำเร็จ: " + err.message); }
+  };
+  rd.readAsArrayBuffer(f);
+});
+$("sheet").addEventListener("change", e => selectSheet(e.target.value));
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const colLetter = j => XLSX.utils.encode_col(S.c0 + j);
+const excelRow = i => S.r0 + i + 1;
+const aoaIdx = r => r - 1 - S.r0;
+
+function selectSheet(name){
+  const ws = S.wb.Sheets[name];
+  if (!ws || !ws["!ref"]){ S.aoa = []; renderPreview(); renderColumns(); return; }
+  const rg = XLSX.utils.decode_range(ws["!ref"]);
+  S.r0 = rg.s.r; S.c0 = rg.s.c; S.ncol = rg.e.c - rg.s.c + 1;
+  S.aoa = XLSX.utils.sheet_to_json(ws, { header:1, raw:true, defval:null, blankrows:true });
+  renderPreview(); renderColumns();
+  setStatus("ok", `โหลด "${f2(S.fileName)}" ชีต ${name}: ${S.aoa.length} แถว × ${S.ncol} คอลัมน์`);
+}
+const f2 = s => esc(s);
+
+function renderPreview(){
+  const box = $("preview");
+  if (!S.aoa.length){ box.innerHTML = '<div class="hint" style="padding:10px">ไม่มีข้อมูล</div>'; return; }
+  const hr = +$("hdrRow").value, dr = +$("d1Row").value;
+  const nShow = Math.min(S.aoa.length, Math.max(60, dr + 15));
+  let h = '<table class="pv"><thead><tr><th>แถว</th><th>H</th><th>D1</th>';
+  for (let j = 0; j < S.ncol; j++) h += `<th>${colLetter(j)}</th>`;
+  h += "</tr></thead><tbody>";
+  for (let i = 0; i < nShow; i++){
+    const r = excelRow(i), cls = r === hr ? "hdr" : r === dr ? "d1" : (r > hr && r < dr ? "skip" : "");
+    h += `<tr class="${cls}"><td class="rn">${r}</td><td><input type="radio" name="pvH" data-r="${r}" ${r===hr?"checked":""}></td><td><input type="radio" name="pvD" data-r="${r}" ${r===dr?"checked":""}></td>`;
+    const row = S.aoa[i] || [];
+    for (let j = 0; j < S.ncol; j++){ const v = row[j]; h += `<td title="${esc(v)}">${esc(typeof v === "number" ? +v.toPrecision(7) : v)}</td>`; }
+    h += "</tr>";
+  }
+  h += "</tbody></table>";
+  if (nShow < S.aoa.length) h += `<div class="hint" style="padding:4px 8px">แสดง ${nShow} จาก ${S.aoa.length} แถว</div>`;
+  const st = box.scrollTop, sl = box.scrollLeft;
+  box.innerHTML = h; box.scrollTop = st; box.scrollLeft = sl;
+  box.querySelectorAll('input[name=pvH]').forEach(el => el.onchange = () => { $("hdrRow").value = el.dataset.r; onRowsChanged(); });
+  box.querySelectorAll('input[name=pvD]').forEach(el => el.onchange = () => { $("d1Row").value = el.dataset.r; onRowsChanged(); });
+}
+function onRowsChanged(){ saveInputs(); renderPreview(); renderColumns(); }
+["hdrRow","d1Row"].forEach(id => $(id).addEventListener("change", onRowsChanged));
+
+function headerOf(j){
+  const hi = aoaIdx(+$("hdrRow").value), row = S.aoa[hi] || [];
+  const v = row[j]; return v === null || v === undefined ? "" : String(v);
+}
+function gaugeKey(j){ return colLetter(j) + "|" + headerOf(j); }
+
+function renderColumns(){
+  const opts = ['<option value="">— ไม่ใช้ —</option>'];
+  const letters = [];
+  for (let j = 0; j < S.ncol; j++){ opts.push(`<option value="${j}">${colLetter(j)} — ${esc(headerOf(j)).slice(0,40)}</option>`); letters.push(`<option value="${j}">${colLetter(j)}</option>`); }
+  for (const id of ["fCol","lvCol"]){
+    const sel = $(id), prev = sel.value || store.get(id + ":" + S.fileName) || "";
+    sel.innerHTML = opts.join("");
+    if (prev !== "" && +prev < S.ncol) sel.value = prev;
+  }
+  $("rgFrom").innerHTML = letters.join(""); $("rgTo").innerHTML = letters.join("");
+  if (!S.ncol){ $("gtable").innerHTML = '<div class="hint" style="padding:10px">ไม่มีคอลัมน์</div>'; return; }
+  const d1 = S.aoa[aoaIdx(+$("d1Row").value)] || [];
+  let h = '<table class="gt"><thead><tr><th></th><th>คอลัมน์</th><th>ชื่อ</th><th>ค่าแถวแรก</th><th>z (m)</th></tr></thead><tbody>';
+  for (let j = 0; j < S.ncol; j++){
+    const g = S.gauges[gaugeKey(j)] || {};
+    h += `<tr class="${g.on?"on":""}"><td><input type="checkbox" data-j="${j}" class="gOn" ${g.on?"checked":""}></td>
+      <td class="mono">${colLetter(j)}</td><td class="name" title="${esc(headerOf(j))}">${esc(headerOf(j))}</td>
+      <td class="mono">${esc(typeof d1[j]==="number" ? +d1[j].toPrecision(6) : d1[j])}</td>
+      <td><input type="number" step="any" class="gZ" data-j="${j}" value="${g.z ?? ""}"></td></tr>`;
+  }
+  $("gtable").innerHTML = h + "</tbody></table>";
+  $("gtable").querySelectorAll(".gOn").forEach(el => el.onchange = () => { setG(+el.dataset.j, { on: el.checked }); el.closest("tr").classList.toggle("on", el.checked); });
+  $("gtable").querySelectorAll(".gZ").forEach(el => el.onchange = () => setG(+el.dataset.j, { z: el.value === "" ? undefined : +el.value }));
+}
+function setG(j, patch){ const k = gaugeKey(j); S.gauges[k] = { ...(S.gauges[k]||{}), ...patch }; store.set("gauges", JSON.stringify(S.gauges)); }
+$("rgApply").onclick = () => {
+  let a = +$("rgFrom").value, b = +$("rgTo").value; if (a > b) [a,b] = [b,a];
+  for (let j = a; j <= b; j++) setG(j, { on: true });
+  renderColumns();
+};
+$("rgClear").onclick = () => { for (let j = 0; j < S.ncol; j++) setG(j, { on: false }); renderColumns(); };
+$("fillDepth").onclick = () => {
+  const off = num($("depthOffset").value) || 0; const miss = [];
+  for (let j = 0; j < S.ncol; j++){
+    const g = S.gauges[gaugeKey(j)]; if (!g || !g.on) continue;
+    const m = [...headerOf(j).matchAll(/(-?\d+(?:\.\d+)?)\s*m(?![a-z])/gi)];
+    if (m.length) setG(j, { z: +(+m[m.length-1][1] + off).toFixed(6) }); else miss.push(colLetter(j));
+  }
+  renderColumns();
+  if (miss.length) setStatus("warn", "หาความลึกจากชื่อคอลัมน์ไม่ได้: " + miss.join(", ") + " — กรุณากรอกเอง");
+};
+["fCol","lvCol"].forEach(id => $(id).addEventListener("change", () => store.set(id + ":" + S.fileName, $(id).value)));
+
+/* ---------- section properties ---------- */
+function sectionProps(){
+  const sec = $("sec").value, E = num($("Ep").value)*1e9;
+  let I = NaN;
+  if (sec === "hollow"){ const D = num($("D").value)/1000, t = num($("t").value)/1000; if (D > 0 && t > 0 && 2*t <= D) I = Math.PI/64*(D**4 - (D-2*t)**4); }
+  else if (sec === "solid"){ const D = num($("D").value)/1000; if (D > 0) I = Math.PI/64*D**4; }
+  else I = num($("Iin").value);
+  return { E, I, EI: E*I };
+}
+function updateSection(){
+  const sec = $("sec").value;
+  $("wD").style.display = sec === "custom" ? "none" : "";
+  $("wt").style.display = sec === "hollow" ? "" : "none";
+  $("wI").style.display = sec === "custom" ? "" : "none";
+  const { I, EI } = sectionProps();
+  const D = num($("D").value), cf = (sec !== "custom" && D > 0 && EI > 0) ? 2*EI/(D/1000)*1e-6 : NaN;
+  $("secOut").innerHTML = `I = ${fmt(I,4)} m⁴ · E<sub>p</sub>I<sub>p</sub> = ${fmt(EI,2)} N·m²` +
+    (Number.isFinite(cf) ? `<br>CF ทางทฤษฎี (2EI/D ×10⁻⁶) = ${fmt(cf,5)} N·m/µε <span style="color:var(--muted)">(ไว้อ้างอิงเท่านั้น)</span>` : "");
+}
+["sec","Ep","D","t","Iin"].forEach(id => $(id).addEventListener("input", updateSection));
+
+/* ---------- persistence ---------- */
+function saveInputs(){
+  document.querySelectorAll("[data-persist]").forEach(el => store.set(el.id, el.type === "checkbox" ? (el.checked ? "1" : "0") : el.value));
+  store.set("bc", String(S.bc)); store.set("method", S.method);
+}
+function loadInputs(){
+  document.querySelectorAll("[data-persist]").forEach(el => {
+    if (el.tagName === "SELECT" && (el.id === "fCol" || el.id === "lvCol")) return;
+    const v = store.get(el.id); if (v === null) return;
+    if (el.type === "checkbox") el.checked = v === "1"; else el.value = v;
+  });
+  try { S.gauges = JSON.parse(store.get("gauges") || "{}") || {}; } catch(e){ S.gauges = {}; }
+  const bc = +store.get("bc"); if ([1,2,3].includes(bc)) S.bc = bc;
+  const m = store.get("method"); if (["poly","lin","cub"].includes(m)) S.method = m;
+  syncToggles();
+}
+document.addEventListener("change", e => { if (e.target.matches("[data-persist]")) saveInputs(); });
+
+/* ---------- toggles ---------- */
+function syncToggles(){
+  document.querySelectorAll("#segMethod button").forEach(b => b.classList.toggle("on", b.dataset.v === S.method));
+  document.querySelectorAll("#segBC button").forEach(b => b.classList.toggle("on", +b.dataset.v === S.bc));
+  document.querySelectorAll("input[name=bc]").forEach(r => r.checked = +r.value === S.bc);
+}
+document.querySelectorAll("#segMethod button").forEach(b => b.onclick = () => { S.method = b.dataset.v; syncToggles(); saveInputs(); if (S.R) analyse(); });
+document.querySelectorAll("#segBC button").forEach(b => b.onclick = () => { S.bc = +b.dataset.v; syncToggles(); saveInputs(); if (S.R) analyse(); });
+document.querySelectorAll("input[name=bc]").forEach(r => r.onchange = () => { S.bc = +r.value; syncToggles(); saveInputs(); if (S.R) analyse(); });
+
+function setStatus(kind, text){ $("status").innerHTML = text ? `<div class="msg ${kind}">${text}</div>` : ""; }
+
+/* ================================================================
+   Collect inputs → validated parameter set
+   ================================================================ */
+function collect(){
+  const errs = [], warns = [];
+  if (!S.aoa.length) errs.push("ยังไม่ได้โหลดไฟล์");
+  const hr = +$("hdrRow").value, dr = +$("d1Row").value;
+  if (!(dr > hr)) errs.push("แถวข้อมูลชุดแรกต้องอยู่หลังแถวชื่อคอลัมน์");
+  const fc = $("fCol").value === "" ? -1 : +$("fCol").value;
+  const lc = $("lvCol").value === "" ? -1 : +$("lvCol").value;
+  if (fc < 0) errs.push("ยังไม่ได้เลือกคอลัมน์แรง F");
+  const gs = [];
+  for (let j = 0; j < S.ncol; j++){ const g = S.gauges[gaugeKey(j)]; if (g && g.on) gs.push({ j, z: g.z, name: headerOf(j) || colLetter(j) }); }
+  if (!gs.length) errs.push("ยังไม่ได้เลือกคอลัมน์ strain gauge");
+  const noZ = gs.filter(g => !Number.isFinite(g.z)).map(g => colLetter(g.j));
+  if (noZ.length) errs.push("ยังไม่ได้กรอกความลึก z ของคอลัมน์: " + noZ.join(", "));
+  const L = num($("L").value), e = num($("e").value), cf = num($("cf").value), h = num($("h").value);
+  const { E, I, EI } = sectionProps();
+  if (!(L > 0)) errs.push("กรุณากรอกความยาวฝัง L > 0");
+  if (!Number.isFinite(e) || e < 0) errs.push("กรุณากรอก e ≥ 0");
+  if (!Number.isFinite(cf) || cf === 0) errs.push("กรุณากรอก CF (≠ 0)");
+  if (!(E > 0)) errs.push("กรุณากรอก Ep > 0");
+  if (!(I > 0)) errs.push("ข้อมูลหน้าตัดไม่ครบหรือไม่ถูกต้อง (I)");
+  gs.sort((a,b) => a.z - b.z);
+  for (let i = 1; i < gs.length; i++) if (Math.abs(gs[i].z - gs[i-1].z) < 1e-9) errs.push(`ความลึกซ้ำกัน: ${colLetter(gs[i-1].j)} และ ${colLetter(gs[i].j)} (z = ${gs[i].z})`);
+  if (Number.isFinite(L)) gs.forEach(g => { if (g.z < 0 || g.z > L) errs.push(`gauge ${colLetter(g.j)} อยู่นอกช่วง 0 ≤ z ≤ L (z = ${g.z})`); });
+  const fT = parseList($("fTargets").value), pyZ = parseList($("pyDepths").value);
+  const dz = num($("dzStep").value);
+  if (!(dz > 0)) errs.push("กรุณากรอก step ความลึก Δz > 0");
+  else if (Number.isFinite(L) && L > 0 && dz > L) errs.push("step ความลึก Δz ต้องไม่เกิน L");
+  else if (Number.isFinite(L) && L / dz > 200000) errs.push("step ความลึก Δz เล็กเกินไป (เกิน 200,000 จุด)");
+  const pyIn = ["pyFmin","pyFmax","pyFstep"].map(id => $(id).value.trim());
+  let pyT = null;                                          // null = use every row
+  if (pyIn.some(v => v !== "")){
+    const [f0, f1, df] = pyIn.map(num);
+    if (pyIn.some(v => v === "")) errs.push("จุดบน p–y curve: กรอก F น้อยที่สุด, F มากที่สุด และ ΔF ให้ครบทั้ง 3 ช่อง (หรือเว้นว่างทั้งหมด)");
+    else if (!(df > 0)) errs.push("จุดบน p–y curve: ΔF ต้องมากกว่า 0");
+    else if (!(f1 >= f0)) errs.push("จุดบน p–y curve: F มากที่สุด ต้องไม่น้อยกว่า F น้อยที่สุด");
+    else if ((f1 - f0)/df > 100000) errs.push("จุดบน p–y curve: ΔF เล็กเกินไป (เกิน 100,000 จุด)");
+    else {
+      const n = Math.floor((f1 - f0)/df + 1e-9);
+      pyT = Array.from({length: n + 1}, (_,i) => +(f0 + i*df).toFixed(10));
+      if (f1 - pyT[pyT.length-1] > 1e-9) pyT.push(f1);
+    }
+  }
+  if (!fT.length) warns.push("ไม่ได้กรอกค่า F สำหรับกราฟ profile");
+  if (Number.isFinite(L)) pyZ.forEach(z => { if (z < 0 || z > L) warns.push(`ความลึก p–y z = ${z} อยู่นอกช่วง 0–L จะไม่ถูกแสดง`); });
+  return { errs, warns, hr, dr, fc, lc, gs, L, e, cf, E, I, EI, h,
+           flip: $("flip").checked, tareS: $("tareS").checked, tareF: $("tareF").checked, tareL: $("tareL").checked,
+           flipL: $("flipL").checked, flipP: $("flipP").checked, flipY: $("flipY").checked, polyML: $("polyML").checked, dz, pyT, fT, pyZ: pyZ.filter(z => z >= 0 && z <= L) };
+}
+
+/* method-specific checks (things we will not silently decide) */
+function methodErrors(C, method, bc){
+  const errs = [];
+  if (method !== "poly"){
+    const atTop = C.gs.filter(g => Math.abs(g.z) < 1e-9), atTip = C.gs.filter(g => Math.abs(g.z - C.L) < 1e-9);
+    if (atTop.length) errs.push(`มี gauge ที่ z = 0 (${atTop.map(g=>colLetter(g.j)).join(", ")}) ซ้ำกับจุด BC M(0) = −F·e — เส้นโค้งผ่านทั้งสองจุดพร้อมกันไม่ได้ กรุณาแก้ความลึกหรือไม่เลือกคอลัมน์นั้น`);
+    if (atTip.length) errs.push(`มี gauge ที่ z = L (${atTip.map(g=>colLetter(g.j)).join(", ")}) ซ้ำกับจุด BC M(L) = 0 — กรุณาแก้ความลึกหรือไม่เลือกคอลัมน์นั้น`);
+  }
+  if (bc !== 1 && C.lc < 0) errs.push("BC (2) และ (3) ต้องเลือกคอลัมน์ LVDT");
+  if (bc === 2 && !(C.h >= 0)) errs.push("BC (2) ต้องกรอกความสูง LVDT เหนือผิวดิน h");
+  return errs;
+}
+
+/* read numeric rows */
+function readRows(C){
+  const i0 = aoaIdx(C.dr);
+  const lastIn = num($("lastRow").value);
+  const i1 = Number.isFinite(lastIn) ? Math.min(aoaIdx(lastIn), S.aoa.length - 1) : S.aoa.length - 1;
+  const rows = []; let skipped = 0;
+  for (let i = i0; i <= i1; i++){
+    const r = S.aoa[i]; if (!r) { continue; }
+    const F = num(r[C.fc]); const eps = C.gs.map(g => num(r[g.j]));
+    const lv = C.lc >= 0 ? num(r[C.lc]) : NaN;
+    const blank = !Number.isFinite(F) && eps.every(v => !Number.isFinite(v));
+    if (blank) continue;
+    if (!Number.isFinite(F) || eps.some(v => !Number.isFinite(v))){ skipped++; continue; }
+    rows.push({ row: excelRow(i), F, eps, lv });
+  }
+  if (rows.length){
+    const b = rows[0];
+    const bE = b.eps.slice(), bF = b.F, bL = b.lv;
+    rows.forEach(r => {
+      if (C.tareS) r.eps = r.eps.map((v,k) => v - bE[k]);
+      if (C.tareF) r.F -= bF;
+      if (C.tareL && Number.isFinite(bL)) r.lv -= bL;
+    });
+  }
+  return { rows, skipped };
+}
+
+/* ================================================================
+   Analysis
+   ================================================================ */
+function analyseRow(r, C, method, bc){
+  const z = C.gs.map(g => g.z);
+  const s = C.flip ? -1 : 1;
+  const M = r.eps.map(v => s * v * C.cf);
+  const P = { L: C.L, e: C.e, EI: C.EI, h: C.h, polyML: C.polyML };
+  const fit = method === "poly" ? fitPoly(z, M, r.F, P) : method === "lin" ? fitLinear(z, M, r.F, P) : fitCubic(z, M, r.F, P);
+  const lvm = (C.flipL ? -1 : 1) * r.lv / 1000;          // LVDT in the displayed y convention
+  const sy = C.flipY ? -1 : 1, sp = C.flipP ? -1 : 1;
+  const d0 = deflection(fit.Mpp, r.F, P, bc, sy * lvm);  // internal y: M = EI·y''
+  const d = sy === 1 ? d0 : { y: zz => -d0.y(zz), th: zz => -d0.th(zz), y0: -d0.y0, th0: -d0.th0 };
+  const fitOut = sp === 1 ? fit : { ...fit, p: x => -fit.p(x),
+    nodes: fit.nodes && fit.nodes.pn ? { ...fit.nodes, pn: fit.nodes.pn.map(v => -v) } : fit.nodes };
+  return { z, M, fit: fitOut, d, P };
+}
+
+function analyse(){
+  saveInputs();
+  const C = collect();
+  if (C.errs.length){ setStatus("err", "กรุณาแก้ไข:\n• " + C.errs.join("\n• ")); return; }
+  const merr = methodErrors(C, S.method, S.bc);
+  if (merr.length){ setStatus("err", "• " + merr.join("\n• ")); $("resBody").innerHTML = `<div class="empty">${merr.map(esc).join("<br>")}</div>`; return; }
+  const { rows, skipped } = readRows(C);
+  if (!rows.length){ setStatus("err", "ไม่พบแถวข้อมูลที่ใช้ได้"); return; }
+
+  // pick rows nearest each target F
+  const sel = C.fT.map(t => {
+    let best = 0; for (let k = 1; k < rows.length; k++) if (Math.abs(rows[k].F - t) < Math.abs(rows[best].F - t)) best = k;
+    return { target: t, k: best };
+  });
+
+  // all rows for p–y and head response
+  const t0 = performance.now();
+  const all = [];
+  let failed = 0;
+  for (const r of rows){
+    try {
+      const A = analyseRow(r, C, S.method, S.bc);
+      all.push({ r, p: C.pyZ.map(z => A.fit.p(z)), y: C.pyZ.map(z => A.d.y(z)*1000),
+                 y0: A.d.y0*1000, yh: Number.isFinite(C.h) ? A.d.y(-C.h)*1000 : NaN });
+    } catch(e){ failed++; }
+  }
+  const dt = performance.now() - t0;
+
+  // profiles for selected rows
+  const nStep = Math.floor(C.L / C.dz + 1e-9);
+  const zg = Array.from({length: nStep + 1}, (_,i) => +(i*C.dz).toFixed(10));
+  if (C.L - zg[zg.length-1] > 1e-9) zg.push(C.L);         // always end at z = L
+  const prof = sel.map((s, idx) => {
+    const r = rows[s.k], A = analyseRow(r, C, S.method, S.bc);
+    return { ...s, r, A, color: COLORS[idx % COLORS.length],
+      M: zg.map(z => ppEval(A.fit.Mpp, z)), V: zg.map(z => A.fit.V(z)), p: zg.map(z => A.fit.p(z)),
+      y: zg.map(z => A.d.y(z)*1000), epsFit: zg.map(z => ppEval(A.fit.Mpp, z)/((C.flip?-1:1)*C.cf)) };
+  });
+
+  // points on the p–y curves: every row, or the row nearest each target F
+  let pyPts;
+  if (!C.pyT) pyPts = all.map(a => ({ target: NaN, a }));
+  else pyPts = C.pyT.map(t => {
+    let best = 0; for (let k = 1; k < all.length; k++) if (Math.abs(all[k].r.F - t) < Math.abs(all[best].r.F - t)) best = k;
+    return { target: t, a: all[best] };
+  });
+  S.R = { C, rows, sel, all, pyPts, prof, zg, method: S.method, bc: S.bc };
+  const w = [...C.warns];
+  if (skipped) w.push(`ข้ามแถวที่มีค่าว่าง/ไม่ใช่ตัวเลข ${skipped} แถว`);
+  if (failed) w.push(`คำนวณไม่สำเร็จ ${failed} แถว`);
+  if (C.pyT){
+    const Fs = all.map(a => a.r.F), fLo = Math.min(...Fs), fHi = Math.max(...Fs);
+    const out = C.pyT.filter(t => t < fLo || t > fHi);
+    if (out.length) w.push(`p–y: ค่า F เป้าหมาย ${out.length} ค่าอยู่นอกช่วงข้อมูล (${fLo.toFixed(1)}–${fHi.toFixed(1)} N) จะใช้แถวที่ใกล้ที่สุดแทน`);
+    const dup = pyPts.length - new Set(pyPts.map(q => q.a.r.row)).size;
+    if (dup) w.push(`p–y: มี ${dup} จุดที่ได้แถวข้อมูลซ้ำกัน (ΔF เล็กกว่าความละเอียดของข้อมูล)`);
+  }
+  if (S.method === "cub"){
+    const bad = prof.some(s => { const mx = Math.max(...s.A.fit.nodes.MM.map(Math.abs)); return Math.max(...s.M.map(Math.abs)) > 3*mx; });
+    if (bad) w.push("Cubic spline: เส้นโมเมนต์มีค่าเกิน 3 เท่าของค่าที่ node — ควรตรวจสอบข้อมูล gauge");
+  }
+  setStatus(w.length ? "warn" : "ok", `วิเคราะห์ ${rows.length} แถว (${dt.toFixed(0)} ms) · gauge ${C.gs.length} ตัว` + (w.length ? "\n• " + w.join("\n• ") : ""));
+  render();
+}
+$("run").onclick = analyse;
+
+/* ================================================================
+   Rendering
+   ================================================================ */
+const METHOD_NAME = { poly: "Polynomial degree 5", lin: "B-spline linear", cub: "Cubic spline" };
+const BC_NAME = { 1: "BC(1) y(L)=0, θ(L)=0", 2: "BC(2) y(L)=0 + LVDT at h", 3: "BC(3) y(0)=LVDT, y(L)=0" };
+const PCFG = name => ({ responsive: true, displaylogo: false,
+  toImageButtonOptions: { format: "png", scale: 3, filename: `${S.fileName || "pile"}_${name}_${S.R.method}_bc${S.R.bc}` },
+  modeBarButtonsToRemove: ["lasso2d","select2d"] });
+function axis(title, extra={}){
+  return Object.assign({ title: { text: title, standoff: 8 }, showline: true, mirror: true, linecolor: "#333a46", linewidth: 1,
+    ticks: "outside", ticklen: 5, gridcolor: "#e6e9ef", zeroline: true, zerolinecolor: "#8a93a3", zerolinewidth: 1, exponentformat: "power" }, extra);
+}
+function layout(title, xTitle, yTitle, extra={}){
+  return Object.assign({
+    title: { text: title, font: { size: 14 }, x: 0.02, xanchor: "left" },
+    font: { family: "IBM Plex Sans Thai, system-ui, sans-serif", size: 12, color: "#1f2430" },
+    margin: { l: 66, r: 18, t: 40, b: 56 }, paper_bgcolor: "#fff", plot_bgcolor: "#fff",
+    xaxis: axis(xTitle), yaxis: axis(yTitle),
+    legend: { orientation: "v", x: 1, xanchor: "right", y: 0, yanchor: "bottom", bgcolor: "rgba(255,255,255,0.85)", bordercolor: "#dfe3ea", borderwidth: 1, font: { size: 11 } },
+    hovermode: "closest"
+  }, extra);
+}
+function depthAxis(C, bc){
+  const top = (bc === 2 && C.h > 0) ? -C.h - 0.02*C.L : -0.02*C.L;
+  return axis("Depth, z (m)", { range: [C.L*1.02, top] });
+}
+const lbl = s => `F = ${s.r.F.toFixed(1)} N (row ${s.r.row})`;
+
+function render(){
+  const R = S.R, C = R.C;
+  const box = $("resBody");
+  box.innerHTML = `
+    <div class="charts">
+      <div class="chart"><div class="plot" id="pM"></div></div>
+      <div class="chart"><div class="plot" id="pV"></div></div>
+      <div class="chart"><div class="plot" id="pP"></div></div>
+      <div class="chart"><div class="plot" id="pY"></div></div>
+      <div class="chart wide"><div class="plot" id="pPY"></div></div>
+      <div class="chart"><div class="plot" id="pS"></div></div>
+      <div class="chart"><div class="plot" id="pH"></div></div>
+    </div>
+    <div class="tablewrap" id="tbl"></div>
+    <div class="eqs" id="eqs"></div>`;
+  const sub = `${METHOD_NAME[R.method]} · ${BC_NAME[R.bc]}`;
+  const prof = R.prof, zg = R.zg;
+
+  // ---- Moment
+  const tM = [];
+  prof.forEach(s => {
+    tM.push({ x: s.M, y: zg, mode: "lines", line: { color: s.color, width: 2 }, name: lbl(s), legendgroup: s.r.row,
+              hovertemplate: "z = %{y:.3f} m<br>M = %{x:.3f} N·m<extra>" + lbl(s) + "</extra>" });
+    const nd = R.method === "poly" ? { Z: s.A.z, MM: s.A.M } : { Z: s.A.fit.nodes.Z, MM: s.A.fit.nodes.MM };
+    tM.push({ x: s.A.M, y: s.A.z, mode: "markers", marker: { color: s.color, size: 8, symbol: "circle-open", line: { width: 2 } },
+              name: "measured", legendgroup: s.r.row, showlegend: false, hovertemplate: "gauge z = %{y:.3f} m<br>M = %{x:.3f} N·m<extra>measured</extra>" });
+    tM.push({ x: [-s.r.F*C.e, ...(R.method === "poly" && !C.polyML ? [] : [0])], y: [0, ...(R.method === "poly" && !C.polyML ? [] : [C.L])],
+              mode: "markers", marker: { color: s.color, size: 9, symbol: "square-open", line: { width: 1.5 } }, showlegend: false, legendgroup: s.r.row,
+              hovertemplate: "BC z = %{y:.3f} m<br>M = %{x:.3f} N·m<extra>BC</extra>" });
+    if (s.A.fit.knot) tM.push({ x: [s.A.fit.knot.M], y: [s.A.fit.knot.z], mode: "markers", marker: { color: s.color, size: 9, symbol: "triangle-up-open", line: { width: 1.5 } },
+              showlegend: false, legendgroup: s.r.row, hovertemplate: "knot อิสระ z = %{y:.4f} m<br>M_k = %{x:.3f} N·m<extra></extra>" });
+  });
+  if (R.method === "cub") tM.push({ x: [null], y: [null], mode: "markers", marker: { color: "#555", size: 9, symbol: "triangle-up-open" }, name: "△ knot อิสระ (M_k)" });
+  tM.push({ x: [null], y: [null], mode: "markers", marker: { color: "#555", size: 8, symbol: "circle-open", line: { width: 2 } }, name: "○ ค่าวัด (strain × CF)" });
+  tM.push({ x: [null], y: [null], mode: "markers", marker: { color: "#555", size: 9, symbol: "square-open" }, name: "□ จุด BC" });
+  Plotly.newPlot("pM", tM, layout(`Bending moment — ${sub}`, "Bending moment, M (N·m)", "", { yaxis: depthAxis(C, R.bc) }), PCFG("moment"));
+
+  // ---- Shear / soil reaction (linear method: nodal values)
+  const nodal = R.method === "lin";
+  const tV = [], tP = [];
+  prof.forEach(s => {
+    if (nodal){
+      const n = s.A.fit.nodes;
+      tV.push({ x: n.Vn, y: n.Z, mode: "lines+markers", line: { color: s.color, width: 2 }, marker: { size: 6 }, name: lbl(s), hovertemplate: "z = %{y:.3f} m<br>V = %{x:.2f} N<extra></extra>" });
+      tP.push({ x: n.pn, y: n.Z, mode: "lines+markers", line: { color: s.color, width: 2 }, marker: { size: 6 }, name: lbl(s), hovertemplate: "z = %{y:.3f} m<br>p = %{x:.1f} N/m<extra></extra>" });
+    } else {
+      tV.push({ x: s.V, y: zg, mode: "lines", line: { color: s.color, width: 2 }, name: lbl(s), hovertemplate: "z = %{y:.3f} m<br>V = %{x:.2f} N<extra></extra>" });
+      tP.push({ x: s.p, y: zg, mode: "lines", line: { color: s.color, width: 2 }, name: lbl(s), hovertemplate: "z = %{y:.3f} m<br>p = %{x:.1f} N/m<extra></extra>" });
+    }
+  });
+  Plotly.newPlot("pV", tV, layout(`Shear force — ${sub}`, "Shear force, V (N)", "", { yaxis: depthAxis(C, R.bc) }), PCFG("shear"));
+  Plotly.newPlot("pP", tP, layout(`Soil reaction — ${sub}`, "Soil reaction, p (N/m)", "", { yaxis: depthAxis(C, R.bc) }), PCFG("soil_reaction"));
+
+  // ---- Deflection (extend above ground for BC 2)
+  const tY = [];
+  prof.forEach(s => {
+    let zz = zg, yy = s.y;
+    if (R.bc === 2 && C.h > 0){
+      const za = Array.from({length:21}, (_,i) => -C.h + C.h*i/20);
+      zz = [...za, ...zg.slice(1)]; yy = [...za.map(z => s.A.d.y(z)*1000), ...s.y.slice(1)];
+    }
+    tY.push({ x: yy, y: zz, mode: "lines", line: { color: s.color, width: 2 }, name: lbl(s), hovertemplate: "z = %{y:.3f} m<br>y = %{x:.3f} mm<extra></extra>" });
+    if (R.bc !== 1 && Number.isFinite(s.r.lv)){
+      const zm = R.bc === 2 ? -C.h : 0;
+      tY.push({ x: [(C.flipL?-1:1)*s.r.lv], y: [zm], mode: "markers", marker: { color: s.color, size: 10, symbol: "diamond-open", line: { width: 2 } }, showlegend: false,
+                hovertemplate: "LVDT = %{x:.3f} mm @ z = %{y:.3f} m<extra></extra>" });
+    }
+  });
+  if (R.bc !== 1) tY.push({ x: [null], y: [null], mode: "markers", marker: { color: "#555", size: 10, symbol: "diamond-open" }, name: "◇ ค่า LVDT (BC)" });
+  const yl = layout(`Deflection — ${sub}`, "Deflection, y (mm)", "", { yaxis: depthAxis(C, R.bc) });
+  yl.shapes = [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: 0, y1: 0, line: { color: "#8a6d3b", width: 1, dash: "dot" } }];
+  yl.annotations = [{ xref: "paper", x: 0.01, y: 0, yanchor: "bottom", text: "ผิวดิน", showarrow: false, font: { size: 10, color: "#8a6d3b" } }];
+  Plotly.newPlot("pY", tY, yl, PCFG("deflection"));
+
+  // ---- p–y curves
+  const tPY = [];
+  C.pyZ.forEach((z, k) => {
+    const col = COLORS[k % COLORS.length];
+    const pts = R.pyPts;
+    tPY.push({ x: pts.map(q => q.a.y[k]), y: pts.map(q => q.a.p[k]), type: "scattergl", mode: C.pyT ? "lines+markers" : "lines",
+               line: { color: col, width: 1.8 }, marker: { color: col, size: 5 },
+               name: `z = ${z} m`, legendgroup: "z"+k, customdata: pts.map(q => [q.a.r.row, q.a.r.F, q.target]),
+               hovertemplate: `z = ${z} m<br>y = %{x:.4f} mm<br>p = %{y:.2f} N/m<br>row %{customdata[0]} · F = %{customdata[1]:.1f} N` + (C.pyT ? ` (เป้าหมาย %{customdata[2]} N)` : "") + `<extra></extra>` });
+  });
+  prof.forEach(s => {
+    const a = R.all.find(q => q.r.row === s.r.row); if (!a) return;
+    tPY.push({ x: a.y, y: a.p, mode: "markers", marker: { color: s.color, size: 9, symbol: "x", line: { width: 1 } }, name: lbl(s), legendgroup: "s",
+               text: C.pyZ.map(z => `z = ${z} m`), hovertemplate: "%{text}<br>y = %{x:.4f} mm<br>p = %{y:.2f} N/m<extra>" + lbl(s) + "</extra>" });
+  });
+  Plotly.newPlot("pPY", tPY, layout(`p–y curves — ${sub}  (${C.pyT ? `F = ${C.pyT[0]}–${C.pyT[C.pyT.length-1]} N, ${C.pyT.length} จุด` : `ทุกแถวข้อมูล ${R.all.length} แถว`}; × = แถวที่เลือกใน profile)`, "Deflection, y (mm)", "Soil reaction, p (N/m)",
+    { legend: { orientation: "v", x: 0.01, xanchor: "left", y: 0.99, yanchor: "top", bgcolor: "rgba(255,255,255,0.85)", bordercolor: "#dfe3ea", borderwidth: 1 } }), PCFG("p-y"));
+
+  // ---- Strain profile
+  const tS = [];
+  prof.forEach(s => {
+    tS.push({ x: s.r.eps, y: s.A.z, mode: "markers+lines", line: { color: s.color, width: 1, dash: "dot" }, marker: { color: s.color, size: 7 }, name: lbl(s),
+              hovertemplate: "z = %{y:.3f} m<br>ε = %{x:.1f} µε<extra>measured</extra>" });
+    tS.push({ x: s.epsFit, y: zg, mode: "lines", line: { color: s.color, width: 2 }, showlegend: false, hovertemplate: "z = %{y:.3f} m<br>ε = %{x:.1f} µε<extra>fit (M/CF)</extra>" });
+  });
+  Plotly.newPlot("pS", tS, layout(`Strain — ค่าวัด (จุด) และ M_fit/CF (เส้น)`, "Strain, ε (µε)", "", { yaxis: depthAxis(C, 1) }), PCFG("strain"));
+
+  // ---- Pile-head response
+  const tH = [];
+  if (C.lc >= 0) tH.push({ x: R.all.map(a => (C.flipL?-1:1)*a.r.lv), y: R.all.map(a => a.r.F), type: "scattergl", mode: "lines", line: { color: "#374151", width: 2 }, name: "LVDT (วัด)" });
+  tH.push({ x: R.all.map(a => a.y0), y: R.all.map(a => a.r.F), type: "scattergl", mode: "lines", line: { color: "#1f5fbf", width: 1.8, dash: "dash" }, name: "y(0) คำนวณ" });
+  if (Number.isFinite(C.h) && C.h > 0) tH.push({ x: R.all.map(a => a.yh), y: R.all.map(a => a.r.F), type: "scattergl", mode: "lines", line: { color: "#c2410c", width: 1.8, dash: "dot" }, name: `y(z = −h) คำนวณ` });
+  Plotly.newPlot("pH", tH, layout(`Pile-head: F – displacement — ${sub}`, "Displacement (mm)", "Lateral load, F (N)"), PCFG("head"));
+
+  renderTable(); renderEqs();
+}
+
+function renderTable(){
+  const R = S.R, C = R.C;
+  const poly = R.method === "poly";
+  let h = `<table class="res"><thead><tr><th>F เป้าหมาย (N)</th><th>F ที่ใช้ (N)</th><th>แถว Excel</th><th>LVDT (mm)</th><th>y(0) คำนวณ (mm)</th><th>θ(0) (rad)</th><th>M<sub>max</sub> (N·m)</th><th>z ที่ M<sub>max</sub> (m)</th>`;
+  if (poly) h += `<th>a₃</th><th>a₄</th><th>a₅</th><th>R²</th><th>RMSE (N·m)</th>`;
+  h += `</tr></thead><tbody>`;
+  R.prof.forEach(s => {
+    // M_max on a fixed fine grid (L/4000), independent of the plotting step Δz
+    let Mmax = 0, zMax = 0;
+    for (let i = 0; i <= 4000; i++){ const zq = C.L*i/4000, v = ppEval(s.A.fit.Mpp, zq); if (Math.abs(v) > Math.abs(Mmax)){ Mmax = v; zMax = zq; } }
+    h += `<tr><td><span class="sw" style="background:${s.color}"></span>${s.target}</td><td>${s.r.F.toFixed(2)}</td><td>${s.r.row}</td>
+      <td>${fmt((C.flipL?-1:1)*s.r.lv,3)}</td><td>${fmt(s.A.d.y0*1000,3)}</td><td>${fmt(s.A.d.th0,5)}</td><td>${fmt(Mmax,3)}</td><td>${zMax.toFixed(4)}</td>`;
+    if (poly){ const a = s.A.fit.coef; h += `<td>${fmt(a[3],4)}</td><td>${fmt(a[4],4)}</td><td>${fmt(a[5],4)}</td><td>${fmt(s.A.fit.R2,4)}</td><td>${fmt(s.A.fit.RMSE,4)}</td>`; }
+    h += `</tr>`;
+  });
+  h += `</tbody></table><p class="hint">Gauge ที่ใช้: ${C.gs.map(g => `${colLetter(g.j)} (z = ${g.z} m)`).join(", ")} · E<sub>p</sub>I<sub>p</sub> = ${fmt(C.EI,3)} N·m² · CF = ${C.cf} N·m/µε${C.flip?" (กลับเครื่องหมาย)":""} · L = ${C.L} m · e = ${C.e} m${Number.isFinite(C.h)?` · h = ${C.h} m`:""}</p>`;
+  $("tbl").innerHTML = h;
+}
+
+/* ---------- equations panel ---------- */
+function tex(s){ return katex.renderToString(s, { displayMode: true, throwOnError: false }); }
+function renderEqs(){
+  const R = S.R, C = R.C;
+  let h = `<h3>นิยามและการแปลงค่า</h3>
+  ${tex(String.raw`M_i = ${C.flip ? "-" : ""}\varepsilon_i \times CF,\qquad V=\frac{dM}{dz},\qquad p=${C.flipP ? "+" : "-"}\frac{dV}{dz}=${C.flipP ? "+" : "-"}\frac{d^2M}{dz^2},\qquad M = ${C.flipY ? "-" : ""}E_pI_p\,\frac{d^2y}{dz^2}`)}
+  ${C.flipP || C.flipY ? `<p>กลับเครื่องหมายผลลัพธ์: ${[C.flipP ? "soil reaction" : "", C.flipY ? "deflection (y, θ) — ค่า LVDT ใน BC เทียบกับ y หลังกลับเครื่องหมาย" : ""].filter(Boolean).join(" · ")} · สมการด้านล่างเขียนในรูปก่อนกลับเครื่องหมาย${C.flipY ? " (y<sub>LVDT</sub> ในสมการ BC จึงเท่ากับ −ค่า LVDT)" : ""}</p>` : ""}
+  <p>z วัดลงจากผิวดิน · หน่วย: M (N·m), V (N), p (N/m), y (mm), z (m) · F ของแต่ละแถวอ่านจาก load cell</p>`;
+  if (R.method === "poly"){
+    h += `<h3>Polynomial degree 5 (constrained least squares)</h3>
+    ${tex(String.raw`M(z)=\sum_{j=0}^{5}a_j z^j,\qquad a_0=-Fe\;\;[M(0)=-Fe],\quad a_1=-F\;\;[V(0)=-F],\quad a_2=0\;\;[p(0)=0]`)}
+    ${C.polyML ? tex(String.raw`M(L)=0:\quad a_5=\frac{Fe+FL-a_3L^3-a_4L^4}{L^5}`) : ""}
+    ${tex(String.raw`\min_{${C.polyML ? "a_3,a_4" : "a_3,a_4,a_5"}}\ \sum_{i}\big[M_i-M(z_i)\big]^2`)}
+    ${tex(String.raw`V(z)=-F+3a_3z^2+4a_4z^3+5a_5z^4,\qquad p(z)=-\left(6a_3z+12a_4z^2+20a_5z^3\right)`)}
+    <p>เส้นโค้ง M ไม่จำเป็นต้องผ่านทุกจุดวัด (เป็น least squares) · ค่า R² และ RMSE อยู่ในตาราง</p>`;
+  } else if (R.method === "lin"){
+    h += `<h3>B-spline linear (degree 1) — ผ่านทุกจุดวัด</h3>
+    <p>จุด (node): (0, −F·e), (z<sub>i</sub>, M<sub>i</sub>) ทุก gauge และ (L, 0)</p>
+    ${tex(String.raw`M(z)=M_i+\frac{M_{i+1}-M_i}{h_i}(z-z_i),\quad z_i\le z\le z_{i+1},\quad h_i=z_{i+1}-z_i`)}
+    <p>M″ ภายในแต่ละช่วงเป็นศูนย์ จึงประมาณ V และ p ที่ node ด้วย finite difference 3 จุดแบบระยะไม่เท่ากัน (h₁ = z<sub>i</sub> − z<sub>i−1</sub>, h₂ = z<sub>i+1</sub> − z<sub>i</sub>):</p>
+    ${tex(String.raw`V_i\approx-\frac{h_2}{h_1(h_1+h_2)}M_{i-1}+\frac{h_2-h_1}{h_1h_2}M_i+\frac{h_1}{h_2(h_1+h_2)}M_{i+1}`)}
+    ${tex(String.raw`p_i\approx-2\left[\frac{M_{i-1}}{h_1(h_1+h_2)}-\frac{M_i}{h_1h_2}+\frac{M_{i+1}}{h_2(h_1+h_2)}\right]`)}
+    ${tex(String.raw`z=0:\ V_0=-F,\ p_0=0\ \text{(BC)}\qquad z=L:\ V_n\approx\frac{h_2}{h_1(h_1+h_2)}M_{n-2}-\frac{h_1+h_2}{h_1h_2}M_{n-1}+\frac{h_1+2h_2}{h_2(h_1+h_2)}M_n,\ \ p_n=p\text{ ของ 3 node สุดท้าย}`)}
+    <p>กราฟ V และ p แสดงค่าที่ node และเชื่อมด้วยเส้นตรง · ค่า p ที่ความลึกใด ๆ (p–y) ใช้การ interpolate เชิงเส้นระหว่าง node</p>`;
+  } else {
+    h += `<h3>Cubic spline (interpolating, C²) + knot อิสระ 1 จุด — ผ่านทุกจุดวัด</h3>
+    <p>จุด (node): (0, −F·e), knot อิสระ (z<sub>k</sub> = z<sub>1</sub>/2, M<sub>k</sub>), (z<sub>i</sub>, M<sub>i</sub>) ทุก gauge และ (L, 0) · ตัวแปร m<sub>i</sub> = M″(z<sub>i</sub>)</p>
+    ${tex(String.raw`S_i(z)=\frac{m_i(z_{i+1}-z)^3+m_{i+1}(z-z_i)^3}{6h_i}+\Big(\frac{M_i}{h_i}-\frac{m_ih_i}{6}\Big)(z_{i+1}-z)+\Big(\frac{M_{i+1}}{h_i}-\frac{m_{i+1}h_i}{6}\Big)(z-z_i)`)}
+    ${tex(String.raw`h_{i-1}m_{i-1}+2(h_{i-1}+h_i)m_i+h_im_{i+1}=6\Big[\frac{M_{i+1}-M_i}{h_i}-\frac{M_i-M_{i-1}}{h_{i-1}}\Big],\quad i=1..n-1`)}
+    ${tex(String.raw`\text{BC: }m_0=0\ [p(0)=0],\qquad S'(0)=\frac{M_1-M_0}{h_0}-\frac{h_0(2m_0+m_1)}{6}=-F\ [V(0)=-F]`)}
+    ${tex(String.raw`M_k=\arg\min\int_0^L\big(S''(z)\big)^2dz=\arg\min\int_0^L p(z)^2\,dz\quad(\text{m เป็นเชิงเส้นใน }M_k\Rightarrow\text{ หาคำตอบแบบปิด})`)}
+    <p>เกณฑ์ “เส้นเรียบที่สุด” ใช้กำหนด M<sub>k</sub> เท่านั้น ไม่ใช่ BC เพิ่ม · ผลทางคณิตศาสตร์ของการหาค่าต่ำสุดนี้ทำให้ p(L) = 0 โดยอัตโนมัติ · ค่า M<sub>k</sub> แสดงเป็นจุด △ ในกราฟ moment</p>
+    ${tex(String.raw`V(z)=S'(z),\qquad p(z)=-S''(z)`)}`;
+  }
+  h += `<h3>การแอ่น — ${BC_NAME[R.bc]}</h3>
+  ${tex(String.raw`\theta(z)=\theta_0+\frac{1}{E_pI_p}\int_0^z M\,d\zeta,\qquad y(z)=y_0+\theta_0 z+\frac{1}{E_pI_p}\int_0^z\!\!\int_0^{\zeta} M\,ds\,d\zeta\quad\text{(อินทิเกรตแม่นตรงทีละช่วง)}`)}`;
+  if (R.bc === 1) h += tex(String.raw`y(L)=0,\ \ \theta(L)=0\ \Rightarrow\ \theta_0=-\Theta_p(L),\ \ y_0=-Y_p(L)-\theta_0L`);
+  else if (R.bc === 2) h += tex(String.raw`y(L)=0,\quad y(-h)=y_0-\theta_0h-\frac{F}{E_pI_p}\Big(\frac{eh^2}{2}-\frac{h^3}{6}\Big)=y_{LVDT}\ \ (h\le e)`) +
+      `<p>ช่วงเหนือผิวดินเป็นคานยื่นไม่มีดิน M = −F(e + z), V = −F สำหรับ −e ≤ z ≤ 0 และ M = 0 เหนือจุดให้แรง (h > e: y เป็นเส้นตรงต่อจาก z = −e)</p>`;
+  else h += tex(String.raw`y(0)=y_0=y_{LVDT},\qquad y(L)=0\ \Rightarrow\ \theta_0=-\frac{Y_p(L)+y_0}{L}`);
+  h += `<p>Θ<sub>p</sub>, Y<sub>p</sub> = อินทิเกรตชั้นที่ 1 และ 2 ของ M/E<sub>p</sub>I<sub>p</sub> จาก z = 0 (ค่าเริ่มต้นศูนย์)</p>`;
+  $("eqs").innerHTML = h;
+}
+
+/* ---------- CSV export ---------- */
+function download(name, text){
+  const blob = new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$("expProf").onclick = () => {
+  const R = S.R; if (!R) return;
+  const head = ["z (m)"]; R.prof.forEach(s => { const t = `F=${s.r.F.toFixed(2)}N row${s.r.row}`; head.push(`M ${t} (N·m)`, `V ${t} (N)`, `p ${t} (N/m)`, `y ${t} (mm)`); });
+  const lines = [`# ${S.fileName} · ${METHOD_NAME[R.method]} · ${BC_NAME[R.bc]}`, head.join(",")];
+  if (R.method === "lin"){
+    lines.push("# V และ p ของ B-spline linear เป็นค่าที่ interpolate เชิงเส้นจากค่าที่ node");
+  }
+  R.zg.forEach((z,i) => { const row = [z.toFixed(5)]; R.prof.forEach(s => row.push(s.M[i], s.V[i], s.p[i], s.y[i])); lines.push(row.join(",")); });
+  download(`${S.fileName}_profile_${R.method}_bc${R.bc}.csv`, lines.join("\n"));
+};
+$("expPy").onclick = () => {
+  const R = S.R; if (!R) return;
+  const head = ["F target (N)", "row", "F (N)"]; R.C.pyZ.forEach(z => head.push(`y z=${z}m (mm)`, `p z=${z}m (N/m)`));
+  const lines = [`# ${S.fileName} · ${METHOD_NAME[R.method]} · ${BC_NAME[R.bc]}`, head.join(",")];
+  R.pyPts.forEach(q => { const a = q.a, row = [Number.isFinite(q.target) ? q.target : "", a.r.row, a.r.F]; R.C.pyZ.forEach((z,k) => row.push(a.y[k], a.p[k])); lines.push(row.join(",")); });
+  download(`${S.fileName}_py_${R.method}_bc${R.bc}.csv`, lines.join("\n"));
+};
+
+/* init */
+loadInputs(); updateSection();
+</script>
+</body>
+</html>
