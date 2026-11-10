@@ -10,6 +10,7 @@ import { $, esc } from "./dom";
 import { EQS_PLACEHOLDER, renderEqs } from "./equations";
 import { readForm } from "./form";
 import { renderTable } from "./result-table";
+import { clearReport, renderReport, sectionText } from "./report-panel";
 import { setStatus } from "./status";
 import { onTabShown, showTab } from "./tabs";
 import { syncToggles } from "./toggles";
@@ -27,9 +28,11 @@ export function analyse(opts: { fromRunButton: boolean }): void {
     setStatus("err", out.text);
     $("resBody").innerHTML = `<div class="empty">${out.methodErrors.map(esc).join("<br>")}</div>`;
     $("eqs").innerHTML = EQS_PLACEHOLDER;
+    clearReport();
     return;
   }
   S.R = out.R;
+  S.report = { C, sheet: S.sheet, lastRow: $("lastRow").value, sheetName: $<HTMLSelectElement>("sheet").value, section: sectionText() };
   setStatus(out.kind, out.text);
   if (opts.fromRunButton){ showTab("results"); window.scrollTo({ top: 0 }); }
   render();
@@ -39,6 +42,7 @@ function render(): void {
   $("resBody").innerHTML = CHARTS_HTML +
     `<div class="tablewrap"><h3 class="tablewrap__title">ตารางสรุปผลตามค่า F ที่เลือก</h3><div id="tbl"></div></div>`;
   renderCharts(); renderTable(); renderEqs();
+  void renderReport();
 }
 
 /* ---------- CSV export ---------- */

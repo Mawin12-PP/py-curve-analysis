@@ -11,6 +11,7 @@ import { initFilePanel } from "./ui/file-panel";
 import { initColumnsPanel } from "./ui/columns-panel";
 import { initSectionPanel, updateSection } from "./ui/section-panel";
 import { initToggles } from "./ui/toggles";
+import { initReportPanel } from "./ui/report-panel";
 
 initTabs();
 initFilePanel();
@@ -18,6 +19,7 @@ initColumnsPanel();
 initSectionPanel();
 initToggles(onToggleChanged);
 initAnalyseActions();
+initReportPanel();
 // Ref: document.addEventListener("change", …) — scoped to <main>, which holds every [data-persist] field.
 document.querySelector("main")!.addEventListener("change", e => { if ((e.target as Element).matches("[data-persist]")) saveInputs(); });
 

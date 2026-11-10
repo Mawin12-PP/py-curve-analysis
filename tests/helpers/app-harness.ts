@@ -13,6 +13,7 @@ export type AppHandle = {
     loadWorkbookBytes: typeof import("../../src/ui/file-panel").loadWorkbookBytes;
     tabs: typeof import("../../src/ui/tabs");
     lib: typeof import("../../src/ui/libs").lib;
+    report: typeof import("../../src/ui/report-panel");
   };
 };
 
@@ -31,12 +32,14 @@ export async function loadApp(seed?: Record<string, string>): Promise<AppHandle>
   const { S } = await import("../../src/state");
   const { loadWorkbookBytes } = await import("../../src/ui/file-panel");
   const tabs = await import("../../src/ui/tabs");
-  return { sinks, mod: { S, loadWorkbookBytes, tabs, lib: libs.lib } };
+  const report = await import("../../src/ui/report-panel");
+  return { sinks, mod: { S, loadWorkbookBytes, tabs, lib: libs.lib, report } };
 }
 
 export async function driveApp(s: Scenario, seed?: Record<string, string>): Promise<Capture & { app: AppHandle }> {
   const app = await loadApp(seed);
   const cap = await driveDom(window, app.sinks, s, app.mod.loadWorkbookBytes);
+  await app.mod.report.lastReport;
   cap.R = app.mod.S.R;
   cap.win = window;
   return { ...cap, app };

@@ -197,7 +197,20 @@
 
 <!-- ====================== 4 · THEORY ====================== -->
 <section class="panel" id="panel-theory" role="tabpanel" aria-labelledby="tab-theory" hidden>
+  <div class="rpt-bar" id="rptBar">
+    <div class="rpt-bar__group">
+      <label class="toolbar__label" for="rptRow">แถวตัวอย่างการคำนวณ</label>
+      <select id="rptRow" disabled></select>
+    </div>
+    <div class="rpt-bar__group rpt-bar__group--end">
+      <span class="toolbar__label">รายงาน</span>
+      <button class="btn btn--sm" id="rptPdf" type="button" disabled>ดาวน์โหลด PDF</button>
+      <button class="btn btn--sm" id="rptPrint" type="button" disabled>พิมพ์</button>
+    </div>
+  </div>
   <div class="eqs" id="eqs"><div class="empty">สมการจะแสดงตามวิธี fit และเงื่อนไขขอบเขตที่ใช้ หลังจากกด <b>วิเคราะห์</b></div></div>
+  <h2 class="rpt-title" id="rptTitle" hidden>รายงานการคำนวณฉบับเต็ม (เทียบ 3 วิธี fit)</h2>
+  <div class="rpt-wrap" id="report"></div>
 </section>
 
 </main>

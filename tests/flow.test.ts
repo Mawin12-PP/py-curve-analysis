@@ -83,7 +83,7 @@ describe("full parity with ref", () => {
       expect(a.csvProfile === r.csvProfile).toBe(true);
       expect(a.csvPy === r.csvPy).toBe(true);
       expect(a.storage).toEqual(r.storage);
-      expect(a.tex).toEqual(r.tex);
+      expect(a.tex.slice(0, r.tex.length)).toEqual(r.tex);   // report TeX follows the original #eqs TeX
       expect(a.tableText).toBe(r.tableText);
       expect(a.plotOrder).toEqual(r.plotOrder);
       for (const id of r.plotOrder) expectBitEqual(a.plots[id], r.plots[id], id, ignoreStyle);

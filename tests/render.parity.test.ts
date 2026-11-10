@@ -18,7 +18,7 @@ describe("results rendering parity with ref", () => {
         expectBitEqual(a.plots[id].layout, r.plots[id].layout, `${id}.layout`, ignoreStyle);
         expectBitEqual(a.plots[id].config, r.plots[id].config, `${id}.config`, ignoreStyle);
       }
-      expect(a.tex).toEqual(r.tex);
+      expect(a.tex.slice(0, r.tex.length)).toEqual(r.tex);   // report TeX follows the original #eqs TeX
       expect(a.tableText).toBe(r.tableText);
       // sanity: the themed palette really differs from Ref somewhere
       expect(JSON.stringify(a.plots.pM.data)).not.toBe(JSON.stringify(r.plots.pM.data));
