@@ -1,270 +1,278 @@
-# Pile p–y Analyzer (ปรับหน้าตา) — Implementation Plan
+# รายงานวิชาการในแท็บ "สมการและทฤษฎี" — Implementation Plan
 
-**Goal:** สร้าง Pile p–y Analyzer ใหม่เป็น web app แบบหลายไฟล์ (Vite + Vanilla TypeScript) หน้าตาทางการ ธีมส้ม KMUTT + เทาเข้ม 4 แท็บ โดยผลคำนวณ, CSV, ข้อมูลกราฟ และค่าที่บันทึก ตรงกับ `ref/index.html` ทุกบิต
+> แผนก่อนหน้า (ปรับหน้าตา 8 task) ทำเสร็จแล้วและอยู่ใน git history (`git show 042d05a:docs/plan.md`)
 
-**Architecture:** แยกโค้ด Ref เป็น 3 ชั้น — `src/core/` (คณิตศาสตร์ล้วน ย้ายบรรทัดต่อบรรทัด), `src/analysis/` (pipeline ที่รับค่าเป็น string ดิบเหมือน DOM แล้วคืนผล ไม่แตะ DOM), `src/ui/` (DOM, แท็บ, กราฟ, ธีม) ความถูกต้องพิสูจน์ด้วย parity test ที่โหลด `ref/index.html` จริงใน jsdom แล้วเทียบทุกค่ากับโค้ดใหม่ด้วย `Object.is`
+**Goal:** เพิ่มรายงานวิชาการขนาด A4 ต่อท้ายเนื้อหาสมการเดิมในแท็บ "สมการและทฤษฎี" แสดงวิธีคิดทุกขั้นแบบแทนตัวเลขจริงของแถวตัวอย่าง เทียบ 3 วิธี fit (ตาราง + กราฟวางคู่) ส่งออกเป็น PDF (ภาพ) และพิมพ์ (vector) ได้
 
-**Tech Stack:** Vite, TypeScript (strict), Vitest + jsdom, `xlsx@0.18.5`, `plotly.js-dist-min@2.35.2`, `katex@0.16.11` (เวอร์ชันเดียวกับ Ref), Google Fonts: IBM Plex Sans Thai + IBM Plex Mono
+**Architecture:** แยกเป็น 3 ชั้น: `src/report/compute.ts` เรียก `runAnalysis()` เดิมครบ 3 วิธี; `src/report/steps.ts` คำนวณค่ากลาง (ค่าในเมทริกซ์, u, w, M_k, C₁, C₂ ฯลฯ) ด้วยนิพจน์เดียวกับ `src/core/` แล้ว test ยืนยันว่าผลลัพธ์สุดท้ายตรงกับ core ทุกบิต; `src/report/*.ts` สร้าง HTML ของรายงาน จากนั้นแบ่งหน้า A4 ด้วย paginator ที่วัดความสูงทีละ block ภาพกราฟสร้างด้วย `Plotly.toImage(figure)` โดยไม่วาดลง DOM ส่วน PDF ได้จากการแปลงแต่ละหน้าเป็นภาพด้วย `html-to-image` (ใช้ตัว render ของเบราว์เซอร์เอง ภาษาไทยและ KaTeX จึงตรงกับหน้าจอ) แล้วรวมด้วย `jsPDF`
 
-**Spec:** ภาคผนวก A ท้ายไฟล์นี้ (สเปก 21 ข้อที่ยืนยันแล้ว)
+**Tech Stack:** โปรเจกต์เดิม (Vite + Vanilla TS + Vitest/jsdom, Plotly 2.35.2, KaTeX 0.16.11) + `html-to-image@1.11.11` + `jspdf` (3.x เวอร์ชันล่าสุดที่ `npm audit` ไม่มี advisory ตอนติดตั้ง pin แบบ exact)
+
+**Spec:** ภาคผนวก A ท้ายไฟล์ (21 ข้อที่ยืนยันแล้ว)
 
 ## Global Constraints
 
-- ห้ามแก้ `ref/index.html` ทุกกรณี
-- โค้ดคำนวณใน `src/core/` และ `src/analysis/` ย้ายจาก Ref บรรทัดต่อบรรทัด: ห้ามเปลี่ยนลำดับการคำนวณ, ห้ามรวม/แยกนิพจน์, ห้ามเปลี่ยน `**` เป็น `Math.pow`, ห้ามเปลี่ยนค่าคงที่ (`1e-300`, `1e-9`, `1e-10`, `toFixed(10)`, `toFixed(6)`, `4000`, `200000`, `100000`, `3*mx`) เพิ่มได้แค่ type annotation และ `export`
-- ไลบรารีเวอร์ชันตรงกับ Ref: `xlsx@0.18.5`, `plotly.js-dist-min@2.35.2`, `katex@0.16.11` (ติดตั้งผ่าน npm แล้ว bundle; สเปกข้อ 6 อนุญาต CDN แต่ไม่ได้บังคับ) ฟอนต์โหลดจาก Google Fonts
-- element `id` ทุกตัวใน Ref คงชื่อเดิม (key ที่บันทึกคือ `"pya:" + el.id`) รวมถึง `data-persist`, `name="bc"`, `pvH`, `pvD`, class `gOn`, `gZ`
-- localStorage key เดิมทั้งหมด: `pya:<id>` ของทุก `[data-persist]`, `pya:gauges`, `pya:bc`, `pya:method`, `pya:fCol:<fileName>`, `pya:lvCol:<fileName>` ค่าเดิมทุกรูปแบบ (`"1"`/`"0"` สำหรับ checkbox, JSON ของ gauges)
-- คงข้อความตามตัวอักษร: เนื้อหา CSV ทั้งไฟล์ (รวม BOM `\ufeff`, บรรทัด `#`, หัวคอลัมน์), ชื่อไฟล์ CSV/PNG, ชื่อแกน, หน่วย, ชื่อกราฟ, ชื่อ legend, hovertemplate, สตริง TeX ทุกสมการ, `METHOD_NAME`, `BC_NAME`
-- ข้อความไทยส่วน label / hint / error / warning / คำอธิบายในแท็บสมการ เรียบเรียงให้ทางการขึ้นได้ แต่ความหมายและตัวเลขในข้อความต้องเหมือนเดิม
-- ธีมสว่างอย่างเดียว ไม่มี dark mode ใช้บนมือถือได้ (ความกว้าง ≥ 360px ไม่มี horizontal scroll ระดับหน้า)
-- ไม่มีโลโก้ ไม่มีชื่อมหาวิทยาลัย/คณะ/ภาควิชา/ผู้จัดทำ ชื่อโปรแกรม `Pile p–y Analyzer`
-- สี (ผู้ใช้ต้องตรวจ เพราะไม่ได้อ้างอิง CI ทางการ): `--brand: #E8731A` (เส้นเน้น, แท็บที่เลือก), `--brand-strong: #B4530E` (ปุ่มหลัก ตัวอักษรขาว), `--brand-soft: #FDF1E7`, `--ink: #2B2F36` (แถบหัว + ตัวอักษร), `--ink-2: #4A4F57`, `--line: #D9DCE1`, `--bg: #F5F5F6`
-- git: `git init` ในเครื่อง commit ตามขั้นในแผน ห้าม push
+- ห้ามแก้ `src/core/**`, `src/analysis/**` และ `ref/index.html` รายงานคำนวณผ่าน `runAnalysis()` เท่านั้น ค่ากลางที่คำนวณซ้ำใน `steps.ts` ต้องตรงกับ core ทุกบิต (มี test บังคับ)
+- เนื้อหา `#eqs` เดิมต้องเหมือนเดิมทุกสตริง TeX และต้อง render ก่อนรายงานเสมอ (`renderEqs()` ก่อน `renderReport()`)
+- ตัวเลขที่แสดงในรายงานใช้เลขนัยสำคัญ 4 ตัว ปัดเฉพาะตอนแสดง: `≥ 1e4` หรือ `< 1e-3` (ไม่ใช่ 0) ใช้รูป `a.bcd × 10ⁿ`; ไม่ finite แสดง `–`; ลบใช้ `−` (U+2212) ในข้อความ และ `-` ใน TeX
+- หน้า A4 แนวตั้ง กว้าง 794 px × สูง 1123 px (96 dpi) ขอบ 72 px ทุกด้าน พื้นที่เนื้อหา 650 × 979 px รวมแถบท้ายหน้า; ท้ายหน้าเขียน `หน้า x / y`
+- เลขสมการใช้ `\tag{n}` ของ KaTeX เริ่ม 1 ใหม่ทุกครั้งที่ render รายงาน
+- ข้อความในภาพกราฟของรายงานต้องเป็น ASCII ล้วน (ชื่อแกน, ชื่อเส้น, title) เพราะภาพ SVG→PNG ไม่โหลด web font ภาษาไทย; คำอธิบายภาษาไทยเขียนใน `<figcaption>` HTML ใต้ภาพ
+- หัวรายงานใช้ข้อมูลอัตโนมัติเท่านั้น ไม่มีช่องชื่อผู้จัดทำ ชื่อรายงาน: `รายงานการวิเคราะห์ p–y curve จากผลการวัด strain gauge`
+- วันที่สร้างใช้ `new Date().toLocaleDateString("th-TH", { year: "numeric", month: "long", day: "numeric" })`
+- แถบเครื่องมือรายงาน (`#rptBar`: `#rptRow`, `#rptPdf`, `#rptPrint`) อยู่บนสุดของ `#panel-theory` และไม่อยู่ในภาพ PDF หรือหน้าพิมพ์
+- ชื่อไฟล์ PDF: `${S.fileName}_report_bc${S.bc}.pdf`; ภาพหน้า PDF ใช้ `pixelRatio: 2`, JPEG quality `0.92`, วางเต็มหน้า A4 210 × 297 mm
+- บนจอแคบ ย่อทั้งหน้า A4 ด้วย `transform: scale(k)` โดย `k = min(1, ความกว้าง container / 794)` ห้ามจัดเนื้อหาใหม่ (reflow)
 
 ## Review Focus
 
-1. **กราฟในแท็บที่ซ่อนอยู่:** Plotly วาดใน `display:none` ได้ความกว้างผิด ผู้ใช้คาดว่าเปิดแท็บผลลัพธ์แล้วกราฟเต็มกรอบ — test ใน Task 8
-2. **กดสลับวิธี fit / BC ที่แถบผลลัพธ์ตอนค่าในแท็บพารามิเตอร์ผิด:** Ref แสดง error ใน `#resBody` และแถบสถานะ ผู้ใช้คาดว่าเห็น error โดยไม่ถูกย้ายแท็บ — test ใน Task 8
-3. **เปิดไฟล์ใหม่/เปลี่ยนชีต/เปลี่ยนแถวชื่อคอลัมน์หลังวิเคราะห์แล้ว:** gauge ที่ติ๊กไว้ผูกกับ `คอลัมน์|ชื่อหัว` ผู้ใช้คาดว่าพฤติกรรมเหมือน Ref — test ใน Task 5
-4. **ข้อมูลสกปรก:** แถวว่าง, เซลล์ตัวอักษร, F ว่างแต่ strain มีค่า, ไฟล์ `.csv` ต้องได้จำนวนแถวข้ามและผลเหมือน Ref — fixture ใน Task 1, test ใน Task 3
-5. **ค่าเก่าจาก Ref ที่ origin เดียวกัน:** localStorage ที่ Ref เขียนไว้ต้องโหลดกลับครบ รวม gauge และ fCol/lvCol ต่อไฟล์ — test ใน Task 5
+1. **บางวิธีคำนวณไม่ได้** (เช่น gauge ที่ z = 0 ทำให้ B-spline และ Cubic ใช้ไม่ได้ แต่ Polynomial ใช้ได้): หัวข้อ 4–5 และคอลัมน์/ภาพของวิธีนั้นต้องแสดงข้อความ error เดิม ส่วนวิธีอื่นแสดงครบ — test ใน Task 4
+2. **เปลี่ยน BC, วิธี fit หรือแถวตัวอย่างหลังสร้างรายงานแล้ว**: รายงานต้องสร้างใหม่ทันทีและตรงกับ BC ปัจจุบัน — test ใน Task 6
+3. **ข้อความภาษาไทยในภาพกราฟกลายเป็นกล่องสี่เหลี่ยม**: ทุกสตริงใน figure ของรายงานต้องเป็น ASCII — test ใน Task 5
+4. **block ที่สูงเกินหนึ่งหน้า** (gauge จำนวนมาก, ค่า F หลายค่า): ต้องถูกย่อให้พอดีหน้า ไม่ล้นหรือถูกตัด — test ใน Task 3
+5. **กด PDF ก่อนมีรายงาน หรือกดซ้ำระหว่างกำลังสร้าง**: ปุ่มต้อง disabled และไม่สร้างไฟล์ซ้ำ — test ใน Task 7
 
 ---
 
 ## File Structure
 
 ```
-package.json, tsconfig.json, vite.config.ts, .gitignore
-index.html                      โครงหน้า: header, แถบแท็บ, แถบสถานะ, 4 panel (id เดิมทั้งหมด)
-src/main.ts                     boot: ผูก event ทุก module, loadInputs(), updateSection()
-src/core/types.ts               PP, FitParams, FitResult, DeflectionResult
-src/core/format.ts              num, fmt, parseList
-src/core/linalg.ts              solve, lsq
-src/core/pp.ts                  ppPiece, ppEval, ppDeriv, ppScale, ppInteg, linInterp
-src/core/fit.ts                 fitPoly, nodesOf, fitLinear, fitCubic
-src/core/deflection.ts          yAbove, deflection
-src/analysis/types.ts           FormValues, SheetView, Collected, DataRow, AnalysisResult
-src/analysis/collect.ts         collect, methodErrors
-src/analysis/rows.ts            readRows
-src/analysis/run.ts             analyseRow, runAnalysis
-src/analysis/csv.ts             profileCsv, pyCsv
-src/sheet/workbook.ts           เก็บ wb/aoa/r0/c0/ncol, colLetter, excelRow, aoaIdx, headerOf, gaugeKey
-src/state.ts                    S (method, bc, gauges, R, fileName)
-src/storage.ts                  store, saveInputs, loadInputs
-src/ui/dom.ts                   $, esc
-src/ui/tabs.ts                  สลับแท็บ + resize กราฟ
-src/ui/status.ts                setStatus
-src/ui/file-panel.ts            อ่านไฟล์, เลือกชีต, renderPreview
-src/ui/columns-panel.ts         renderColumns, ตาราง gauge, เลือกช่วง, เติมความลึก
-src/ui/section-panel.ts         sectionProps, updateSection
-src/ui/toggles.ts               segMethod, segBC, radio bc, syncToggles
-src/ui/chart-theme.ts           COLORS, axis, layout, depthAxis, PCFG
-src/ui/charts.ts                renderCharts (7 กราฟ)
-src/ui/result-table.ts          renderTable
-src/ui/equations.ts             renderEqs
-src/ui/analyse-action.ts        ปุ่มวิเคราะห์ + rerun จาก toolbar + สลับแท็บ
-src/styles/tokens.css, base.css, layout.css, components.css
-tests/helpers/ref-harness.ts    โหลด ref/index.html ใน JSDOM และขับด้วย Scenario
-tests/helpers/app-harness.ts    โหลดแอปใหม่ใน jsdom และขับด้วย Scenario เดียวกัน
-tests/helpers/bit-equal.ts      เปรียบเทียบเชิงลึกด้วย Object.is
-tests/fixtures/workbooks.ts     สร้าง workbook สังเคราะห์
-tests/fixtures/scenarios.ts     ชุด Scenario
-tests/*.test.ts
+src/report/format.ts      sig4Text, sig4Tex
+src/report/compute.ts     computeReport — รัน 3 วิธี + เลือกแถวตัวอย่าง
+src/report/steps.ts       ค่ากลางของแต่ละวิธีและการแอ่นตัว (สำหรับแสดงผล)
+src/report/eq.ts          ตัวนับเลขสมการ + render KaTeX
+src/report/sections.ts    HTML ของหัวข้อ 1–6
+src/report/compare.ts     หัวข้อ 7: ตารางเทียบ + figure spec ของกราฟวางคู่
+src/report/figures.ts     สร้างภาพจาก figure spec ด้วย Plotly.toImage
+src/report/paginate.ts    แบ่ง block ลงหน้า A4 + ย่อ block ที่สูงเกิน
+src/report/pdf.ts         exportPdf, printReport
+src/ui/report-panel.ts    แถบเครื่องมือ, renderReport, ย่อหน้าบนจอแคบ
+src/styles/report.css     หน้า A4, ตาราง, figure, @media print
+index.html                เพิ่ม #rptBar และ #report ใน #panel-theory
+src/ui/analyse-action.ts  เรียก renderReport หลัง renderEqs / ล้างรายงานเมื่อ error
+tests/report.*.test.ts
 ```
 
 ---
 
-### Task 1: Scaffold + Ref harness + fixtures
+### Task 1: รูปแบบตัวเลข + คำนวณ 3 วิธี
 
 **Files:**
-- Create: `package.json`, `tsconfig.json`, `vite.config.ts`, `.gitignore`, `tests/helpers/ref-harness.ts`, `tests/helpers/bit-equal.ts`, `tests/fixtures/workbooks.ts`, `tests/fixtures/scenarios.ts`
-- Test: `tests/ref-harness.test.ts`
+- Create: `src/report/format.ts`, `src/report/compute.ts`
+- Test: `tests/report.compute.test.ts`
 
 **Interfaces:**
+- Consumes: `collect`, `runAnalysis` (`src/analysis/*`), `COLORS` (`src/ui/chart-theme.ts`), `Scenario`/`driveApp` test helpers
 - Produces:
-  - `type Scenario = { name: string; file: { name: string; data: Uint8Array }; sheet?: string; values: Record<string, string | boolean>; gauges: Record<number, { on: boolean; z?: number }>; method: "poly" | "lin" | "cub"; bc: 1 | 2 | 3 }` (`values` key = element id ใน Ref; boolean ใช้กับ checkbox)
-  - `type Capture = { status: { kind: string; text: string }; resBodyText: string; R: unknown; csvProfile: string | null; csvPy: string | null; csvNames: string[]; plots: Record<string, { data: unknown[]; layout: unknown; config: unknown }>; tex: string[]; storage: Record<string, string> }`
-  - `loadRef(): Promise<RefHandle>`; `RefHandle.eval<T>(expr: string): T`; `RefHandle.drive(s: Scenario): Promise<Capture>`
-  - `expectBitEqual(a: unknown, b: unknown, path?: string): void` — number ใช้ `Object.is`, array เทียบความยาว+ทุกช่อง, object เทียบ key ทุกตัว, function ข้าม (ทดสอบผ่านค่าที่ประเมินแล้ว)
-  - `makeWorkbook(opts: { kind: "xlsx" | "csv"; dirty: boolean }): Uint8Array`, `SCENARIOS: Scenario[]`
+  - `sig4Text(v: number): string`, `sig4Tex(v: number): string`
+  - `type MethodResult = { method: Method; ok: true; R: AnalysisResult } | { method: Method; ok: false; error: string }`
+  - `type ReportData = { C: Collected; bc: BC; fileName: string; sheetName: string; methods: Record<Method, MethodResult>; rowChoices: { k: number; label: string }[]; row: number /* index into rowChoices */ }`
+  - `computeReport(C: Collected, sheet: SheetView, lastRow: string, bc: BC, meta: { fileName: string; sheetName: string }, rowChoice: number): ReportData | null` — คืน `null` เมื่อ `runAnalysis` ล้มด้วย stage `"input"` หรือ `"rows"` (ไม่ขึ้นกับวิธี); `rowChoices` มาจาก `R.prof` ของวิธีแรกที่สำเร็จตามลำดับ `poly, lin, cub` label = `F = ${F.toFixed(1)} N (row ${row})`; ถ้าไม่มีวิธีใดสำเร็จ `rowChoices = []`
 
-- [ ] **Step 1:** `git init`; สร้าง `.gitignore` (`node_modules/`, `dist/`); `npm init` แล้วติดตั้ง dev: `vite`, `typescript`, `vitest`, `jsdom`; runtime: `xlsx@0.18.5`, `plotly.js-dist-min@2.35.2`, `katex@0.16.11` (pin เวอร์ชันตรง ไม่มี `^`); scripts `dev`, `build` (`tsc --noEmit && vite build`), `test` (`vitest run`)
-- [ ] **Step 2:** เขียน `ref-harness.ts`: อ่าน `ref/index.html`, ตัด `<script src=...>` และ `<link>` ภายนอกออก, สร้าง `JSDOM` (`runScripts: "dangerously"`), ใส่ `window.XLSX` = โมดูล npm `xlsx`, `window.Plotly = { newPlot }` ที่เก็บ `(id, data, layout, config)` ลง capture, `window.katex = { renderToString: s => { tex.push(s); return s } }`, stub `URL.createObjectURL` + คลิก `<a download>` ให้เก็บ Blob text และชื่อไฟล์ — `drive()` ทำตามลำดับ: `S.wb = XLSX.read(data,{type:"array"})`, `S.fileName`, เติม `<select id=sheet>`, เรียก `selectSheet`, ใส่ค่า `values` (ยิง event `change`), เรียก `setG` ตาม `gauges`, ตั้ง `S.method`/`S.bc` + `syncToggles()`, เรียก `analyse()`, คลิก `#expProf` และ `#expPy` ถ้า `S.R` ไม่ใช่ null, อ่าน localStorage ทุก key `pya:*`
-- [ ] **Step 3:** เขียน `workbooks.ts`: workbook สังเคราะห์แบบกำหนดผล (ไม่ใช้ random) แถวหัว 1, ข้อมูลเริ่มแถว 2, ~200 แถว, คอลัมน์ `Time`, `Load (N)` 0→500, `LVDT (mm)`, gauge 6 ตัวชื่อ `SG1 0.1m` … `SG6 0.6m`; ตัวเลือก `dirty` เพิ่มแถวว่าง 2 แถว, เซลล์ `"n/a"` ใน strain 1 แถว, F ว่างแต่ strain มีค่า 1 แถว; `kind:"csv"` เขียนผ่าน `XLSX.utils.sheet_to_csv`
-- [ ] **Step 4:** เขียน `scenarios.ts` ให้ครอบคลุมอย่างน้อย: 3 วิธี × 3 BC; หน้าตัด `hollow`/`solid`/`custom`; `flip`, `tareS`, `tareF`, `tareL`, `flipL`, `flipP`, `flipY` แต่ละตัวเปิดอย่างน้อยหนึ่ง scenario; `polyML` ปิดหนึ่ง scenario; `pyFmin/pyFmax/pyFstep` ว่างและครบ; `lastRow` ว่างและมีค่า; `dzStep` ที่ L/Δz ไม่ลงตัว; ไฟล์ `dirty` และ `csv`; scenario ผิดพลาด: ไม่เลือก F, gauge z ซ้ำ, gauge ที่ z = 0 กับวิธี `lin`, BC 2 ไม่มี LVDT, pyF กรอกไม่ครบ 3 ช่อง
-- [ ] **Step 5: test** `ref-harness.test.ts` — `"ref loads and analyses a clean scenario"`: `status.kind === "ok"`, `csvProfile` เริ่มด้วย `"\ufeff# "`, `Object.keys(plots)` = `["pM","pV","pP","pY","pPY","pS","pH"]`; `"ref reports error scenario"`: `status.kind === "err"`, `R === null`
-- [ ] **Step 6:** รัน `npx vitest run tests/ref-harness.test.ts` — คาดว่า PASS (harness ทดสอบโค้ดที่มีอยู่แล้ว)
-- [ ] **Step 7:** commit `chore: scaffold vite-ts project with ref parity harness`
+- [ ] **Step 1: test** `report.compute.test.ts`:
+  - `"sig4Text"`: `−12.35` จาก `-12.3456`; `"0.1000"` จาก `0.1`; `"4.380 × 10⁴"` จาก `43800`; `"1.235 × 10⁻⁴"` จาก `0.00012345`; `"0"` จาก `0`; `"–"` จาก `NaN`
+  - `"sig4Tex"`: `"-12.35"`, `"4.380\\times10^{4}"`, `"1.235\\times10^{-4}"`
+  - `"each method equals runAnalysis"`: ทุก `OK_SCENARIOS` แต่ละวิธี `MethodResult.R` ต้อง `expectBitEqual` กับ `runAnalysis(...)` ของวิธีนั้นโดยตรง (ignore `color`) หรือ `error` เท่ากับ `out.text` ของ stage `"method"`
+  - `"gauge at z=0"`: scenario `poly-gauge-at-0` → `poly.ok === true`, `lin.ok === false`, `cub.ok === false`, `lin.error` มี `"มี gauge ที่ z = 0"`
+  - `"input error returns null"`: scenario `err-no-F` → `null`
+- [ ] **Step 2:** รัน `npx vitest run tests/report.compute.test.ts` — คาดว่า FAIL (ไม่พบโมดูล)
+- [ ] **Step 3:** เขียน `format.ts` และ `compute.ts` ตาม Interfaces
+- [ ] **Step 4:** รัน test เดิม — คาดว่า PASS
+- [ ] **Step 5:** commit `feat(report): number formatting and three-method computation`
 
-### Task 2: Core math (`src/core/`)
+### Task 2: ค่ากลางแสดงวิธีคิด (steps)
 
 **Files:**
-- Create: `src/core/types.ts`, `format.ts`, `linalg.ts`, `pp.ts`, `fit.ts`, `deflection.ts`
-- Test: `tests/core.parity.test.ts`
+- Create: `src/report/steps.ts`
+- Test: `tests/report.steps.test.ts`
 
 **Interfaces:**
-- Consumes: `loadRef`, `expectBitEqual`
+- Consumes: `DataRow`, `Collected`, `FitParams`, `ppEval`, `ppInteg`, `ppScale` (import ได้ ห้ามแก้)
 - Produces:
-  - `type PP = { b: number[]; c: number[][] }`
-  - `type FitParams = { L: number; e: number; EI: number; h: number; polyML: boolean }`
-  - `type FitResult = { Mpp: PP; V(z: number): number; p(z: number): number; coef?: number[]; R2?: number; RMSE?: number; m?: number[]; nodes?: { Z: number[]; MM: number[]; Vn?: number[]; pn?: number[] }; knot?: { z: number; M: number } }`
-  - `type DeflectionResult = { y(z: number): number; th(z: number): number; y0: number; th0: number }`
-  - `num(v: unknown): number`, `fmt(v: number, d?: number): string`, `parseList(s: unknown): number[]`
-  - `solve(A: number[][], b: number[]): number[]`, `lsq(basis: number[][], y: number[]): number[]`
-  - `ppPiece`, `ppEval(pp: PP, z: number): number`, `ppDeriv(pp: PP): PP`, `ppScale(pp: PP, s: number): PP`, `ppInteg(pp: PP, start?: number): PP`, `linInterp(X: number[], Y: number[], x: number): number`
-  - `fitPoly | fitLinear | fitCubic (z: number[], M: number[], F: number, P: FitParams): FitResult`, `nodesOf(...)`
-  - `yAbove(s, C1, C2, F, P): number`, `deflection(Mpp: PP, F: number, P: FitParams, bc: 1|2|3, lv: number): DeflectionResult`
+  - `strainSteps(r: DataRow, C: Collected): { z: number[]; eps: number[]; sign: 1 | -1; M: number[] }`
+  - `polySteps(z, M, F, P): { r: number[]; withML: boolean; b3?: number[]; b4?: number[]; rr?: number[]; K?: number; A: number[][]; b: number[]; a: number[]; Mfit: number[]; R2: number; RMSE: number }` — `A`, `b` คือ normal equations ที่ `lsq()` สร้าง (2×2 หรือ 3×3)
+  - `linearSteps(z, M, F, P): { Z: number[]; MM: number[]; slope: number[]; nodes: { i: number; h1: number; h2: number; V: number; p: number }[] }`
+  - `cubicSteps(z, M, F, P): { Z: number[]; h: number[]; zk: number; u: number[]; w: number[]; ipUW: number; ipWW: number; Mk: number; m: number[]; coef: number[][] }`
+  - `deflectionSteps(Mpp: PP, F: number, P: FitParams, bc: BC, lv: number): { EI: number; YL: number; TL: number; A?: number; C1: number; C2: number }`
 
-- [ ] **Step 1: test** `core.parity.test.ts` — สำหรับชุดอินพุต (z, M, F, P) ที่ได้จาก gauge 3, 4, 6 ตัว ระยะไม่เท่ากัน, `polyML` true/false: เรียก `ref.eval("fitPoly")(...)` กับ `fitPoly(...)` ของใหม่ แล้ว `expectBitEqual` กับ `Mpp`, `coef`, `R2`, `RMSE`, `nodes`, `knot`, `m` และค่าของ `V`, `p` ที่ z = 0, L/4000·i (i = 0..4000) ทำซ้ำกับ `fitLinear`, `fitCubic`, `deflection` (bc 1, 2 ที่ h ≤ e และ h > e, 3) เทียบ `y` ที่ z ∈ [−h, L], `th`, `y0`, `th0`; `solve` เมทริกซ์เอกฐาน throw ข้อความ `"ระบบสมการเอกฐาน (singular)"` เหมือนกัน; `fmt` และ `parseList` กับ `NaN`, `0`, `1e-4`, `12345`, `"1, 2;3 x"`
-- [ ] **Step 2:** รัน `npx vitest run tests/core.parity.test.ts` — คาดว่า FAIL (import ไม่พบโมดูล)
-- [ ] **Step 3:** สร้างไฟล์ใน `src/core/` โดยคัดลอกฟังก์ชันจาก `ref/index.html:248-250, 257-316, 321-403, 408-430` ตามตัวอักษร เพิ่มแค่ type + `export`
+- [ ] **Step 1: test** `report.steps.test.ts` — ทุก `OK_SCENARIOS` × แถว `R.prof[0]` × 3 วิธี (ข้ามวิธีที่ error):
+  - `polySteps(...).a` `expectBitEqual` กับ `fit.coef`; `R2`, `RMSE` เท่ากับ `fit.R2`, `fit.RMSE`; `lsq` ซ้ำจาก `A`,`b` ด้วย `solve(A, b)` ได้ `[a3,a4]` หรือ `[a3,a4,a5]` ตรงบิต
+  - `linearSteps(...).nodes[*].V/p` เท่ากับ `fit.nodes.Vn/pn` ที่ `i` เดียวกัน (ก่อนกลับเครื่องหมาย p: ใช้ scenario ที่ `flipP` ปิด หรือเทียบกับ `-pn` เมื่อเปิด)
+  - `cubicSteps(...).Mk` เท่ากับ `fit.knot.M`; `.m` เท่ากับ `fit.m`; `.coef` เท่ากับ `fit.Mpp.c`
+  - `deflectionSteps(...).C1/C2` เท่ากับ `d0.y0/d0.th0` ของ `deflection()` ภายใน (คำนวณ `deflection()` ซ้ำใน test ด้วยอินพุตเดียวกับ `analyseRow`)
+  - `strainSteps(...).M` เท่ากับ `analyseRow(...).M`
+- [ ] **Step 2:** รัน `npx vitest run tests/report.steps.test.ts` — คาดว่า FAIL
+- [ ] **Step 3:** เขียน `steps.ts` ด้วยนิพจน์และลำดับเดียวกับ `src/core/fit.ts`, `src/core/deflection.ts`, `src/analysis/run.ts` (ระบุบรรทัดต้นทางในคอมเมนต์ทุกฟังก์ชัน)
 - [ ] **Step 4:** รัน test เดิม — คาดว่า PASS ทุกกรณี
-- [ ] **Step 5:** commit `feat(core): port numerical routines from ref verbatim`
+- [ ] **Step 5:** commit `feat(report): intermediate calculation steps matching core bit-for-bit`
 
-### Task 3: Analysis pipeline + CSV (`src/analysis/`)
-
-**Files:**
-- Create: `src/analysis/types.ts`, `collect.ts`, `rows.ts`, `run.ts`, `csv.ts`, `src/sheet/workbook.ts`
-- Test: `tests/analysis.parity.test.ts`
-
-**Interfaces:**
-- Consumes: ทุกอย่างจาก Task 2
-- Produces:
-  - `type FormValues` = string ดิบของ `hdrRow, d1Row, lastRow, fCol, lvCol, L, e, cf, h, Ep, sec, D, t, Iin, fTargets, pyDepths, dzStep, pyFmin, pyFmax, pyFstep` + boolean ของ `flip, tareS, tareF, tareL, flipL, flipP, flipY, polyML`
-  - `type SheetView = { aoa: unknown[][]; r0: number; c0: number; ncol: number }`
-  - workbook.ts: `colLetter(v: SheetView, j: number): string`, `excelRow(v, i)`, `aoaIdx(v, r)`, `headerOf(v, hdrRow: number, j: number): string`, `gaugeKey(v, hdrRow, j): string`, `loadSheet(wb, name): SheetView`
-  - `sectionProps(v: FormValues): { E: number; I: number; EI: number }` (ย้ายจาก Ref:542-549 มาไว้ `collect.ts`)
-  - `collect(v: FormValues, sheet: SheetView, gauges: Record<string, {on?: boolean; z?: number}>): Collected` — คืน object รูปเดียวกับ Ref:639-641
-  - `methodErrors(C: Collected, method, bc): string[]`
-  - `readRows(C: Collected, sheet: SheetView, lastRow: string): { rows: DataRow[]; skipped: number }`
-  - `analyseRow(r: DataRow, C: Collected, method, bc)`
-  - `runAnalysis(C, sheet, lastRow, method, bc): { kind: "err" | "warn" | "ok"; messages: string[]; methodErrors: string[]; R: AnalysisResult | null; elapsedMs: number }` — ตรรกะของ Ref:702-765 ไม่มี DOM
-  - `profileCsv(R: AnalysisResult, fileName: string): { name: string; text: string }`, `pyCsv(...)` — `text` รวม BOM แล้ว
-
-- [ ] **Step 1: test** `analysis.parity.test.ts` — ทุก `SCENARIOS`: ref `drive(s)` ได้ `Capture`; ใหม่: `loadSheet` → `collect` → `runAnalysis` ด้วย `values` เดียวกัน แล้ว `expectBitEqual(newR, ref R)` กับ `rows`, `sel`, `all`, `pyPts`, `zg`, `prof[*].M/V/p/y/epsFit`, `C`; `kind` ตรงกับ `status.kind`; ข้อความเตือนที่มีตัวเลข (จำนวนแถวข้าม, ช่วง F) มีตัวเลขเดียวกัน; `profileCsv(...).text === csvProfile` และ `.name === csvNames[0]`, `pyCsv` เช่นกัน (เทียบ string ด้วย `===`)
-- [ ] **Step 2:** รัน `npx vitest run tests/analysis.parity.test.ts` — คาดว่า FAIL
-- [ ] **Step 3:** ย้ายจาก `ref/index.html:452-454, 492-496, 542-549, 595-765, 976-992` เปลี่ยนเฉพาะ `$("x").value` → `v.x` และ `S.*` → พารามิเตอร์ ลำดับนิพจน์คงเดิม; `performance.now()` คงไว้ใน `runAnalysis` แต่ test ไม่เทียบ `elapsedMs`
-- [ ] **Step 4:** รัน test เดิม — คาดว่า PASS ทุก scenario
-- [ ] **Step 5:** commit `feat(analysis): DOM-free analysis pipeline and CSV builders`
-
-### Task 4: โครงหน้า, ธีม, แท็บ, แถบสถานะ
+### Task 3: Paginator หน้า A4
 
 **Files:**
-- Create: `index.html`, `src/main.ts`, `src/ui/dom.ts`, `src/ui/tabs.ts`, `src/ui/status.ts`, `src/styles/tokens.css`, `base.css`, `layout.css`, `components.css`
-- Test: `tests/shell.test.ts`
+- Create: `src/report/paginate.ts`, `src/styles/report.css`
+- Test: `tests/report.paginate.test.ts`
 
 **Interfaces:**
 - Produces:
-  - `$(id: string): HTMLElement`, `esc(s: unknown): string`
-  - `showTab(name: "input" | "params" | "results" | "theory"): void`, `onTabShown(name, cb: () => void): void`
-  - `setStatus(kind: "ok" | "warn" | "err", text: string): void` — เขียนลง `#status` ที่อยู่ใต้แถบแท็บ
+  - `PAGE = { w: 794, h: 1123, margin: 72, footer: 28 }`; ความสูงเนื้อหาต่อหน้า `CONTENT_H = PAGE.h - 2*PAGE.margin - PAGE.footer` (= 951)
+  - `paginate(blocks: HTMLElement[], measure: (el: HTMLElement) => number): HTMLElement[]` — คืน `.rpt-page` ตามลำดับ แต่ละหน้ามี `.rpt-page__body` และ `.rpt-page__foot` (`หน้า x / y`); block ที่มี `data-break="before"` ขึ้นหน้าใหม่เสมอ (ใช้กับหัวข้อระดับ 1); block ที่สูงกว่า `CONTENT_H` ถูกห่อด้วย `.rpt-fit` และ `style.transform = scale(CONTENT_H / h)` พร้อมกำหนด `height` เป็น `CONTENT_H`px; หัวข้อ (`h2`, `h3`) ที่เป็น block สุดท้ายของหน้าให้ย้ายไปหน้าถัดไปพร้อม block ถัดไป (ห้ามหัวข้อค้างท้ายหน้า)
 
-- [ ] **Step 1: test** `shell.test.ts` — `"every ref element id exists"`: ดึง id ทุกตัวจากส่วน HTML ของ `ref/index.html` (ก่อน `<script>` ตัวแรกที่ไม่มี `src`) ด้วย regex `id="([^"]+)"` แล้วทุกตัวต้องมีใน `index.html` ใหม่ (id ที่ `render()` สร้างทีหลัง เช่น `pM`, `tbl` ตรวจใน Task 7); `"data-persist set matches ref"`: ชุด id ที่มี `data-persist` เท่ากัน; ค่า `value`/`checked` เริ่มต้นเท่า Ref (`L=0.9`, `e=0.035`, `hdrRow=1`, `d1Row=2`, `depthOffset=0`, `fTargets="110, 220, 330, 440"`, `pyDepths="0.1, 0.2, 0.3, 0.4"`, `dzStep=0.01`, `polyML` checked, radio `bc=1` checked); `"tabs"`: มี 4 แท็บ ชื่อ `ข้อมูลนำเข้า`, `พารามิเตอร์`, `ผลลัพธ์`, `สมการและทฤษฎี` ใช้ `role="tablist"`/`role="tab"`/`aria-selected`/`role="tabpanel"`; `showTab("results")` ทำให้ panel อื่น `hidden`; `#status` อยู่นอก tabpanel
-- [ ] **Step 2:** รัน `npx vitest run tests/shell.test.ts` — คาดว่า FAIL
-- [ ] **Step 3:** เขียน `index.html` วาง card ของ Ref: แท็บ input = card 1–2, แท็บ params = card 3–6 (ปุ่ม `#run` ท้ายแท็บ), แท็บ results = `.toolbar` + `#resBody`, แท็บ theory = `#eqs` (ย้ายออกจาก `render()` เดิม; `render` ต้องเขียนลง `#eqs` ที่อยู่แท็บนี้ และ `#tbl` อยู่แท็บ results) header สีเข้ม `--ink` มีชื่อโปรแกรม + คำบรรยายเดิม; ลูกศรซ้าย/ขวาเลื่อนแท็บได้; tokens สีตาม Global Constraints; แถบแท็บเลื่อนแนวนอนได้บนจอแคบ; ใต้ 768px grid ทุกอันเป็นคอลัมน์เดียว; `.grid2` ใต้ 480px เป็นคอลัมน์เดียว
-- [ ] **Step 4:** รัน test — คาดว่า PASS; รัน `npm run dev` เปิดในเบราว์เซอร์ที่ 1280px และ 375px ตรวจด้วยตา: ไม่มี horizontal scroll ระดับหน้า, ปุ่มหลักสี `--brand-strong` ตัวอักษรขาว
-- [ ] **Step 5:** commit `feat(ui): formal shell with 4 tabs and KMUTT theme`
+- [ ] **Step 1: test** `report.paginate.test.ts` (ใช้ `measure` ปลอมที่อ่าน `data-h`):
+  - `"packs blocks"`: block สูง `[400, 400, 400]` → 2 หน้า (2 + 1 block)
+  - `"break before"`: block ที่ 2 มี `data-break="before"` → 2 หน้า แม้รวมกันไม่เกิน
+  - `"oversize block is scaled"` (Review Focus 4): block สูง `1902` → อยู่หน้าเดียว, มี `.rpt-fit`, `transform` เท่ากับ `scale(0.5)`
+  - `"no orphan heading"`: `[h2 50, p 880, h3 30, table 300]` → `h3` อยู่หน้า 2 คู่กับ table
+  - `"footer"`: ข้อความท้ายหน้า `หน้า 1 / 2`, `หน้า 2 / 2`
+- [ ] **Step 2:** รัน `npx vitest run tests/report.paginate.test.ts` — คาดว่า FAIL
+- [ ] **Step 3:** เขียน `paginate.ts`; `report.css` กำหนด `.rpt-page` = 794×1123 px พื้นขาว เงา, ฟอนต์ IBM Plex Sans Thai 11pt (= 14.67px) line-height 1.6, ตาราง border บาง หัวตารางพื้น `--thead`, `figcaption` ตัวเอียงกึ่งกลาง, `@media print { @page { size: A4; margin: 0 } body > *:not(main), .tabs, .statusbar, #rptBar, #eqs, .appfoot { display:none } .rpt-page { break-after: page; box-shadow: none; transform: none } }` และซ่อน panel อื่นนอกจาก `#panel-theory`
+- [ ] **Step 4:** รัน test เดิม — คาดว่า PASS
+- [ ] **Step 5:** commit `feat(report): A4 paginator and report styles`
 
-### Task 5: State + storage (key เดิม)
+### Task 4: เนื้อหาหัวข้อ 1–6
 
 **Files:**
-- Create: `src/state.ts`, `src/storage.ts`
-- Test: `tests/storage.test.ts`
+- Create: `src/report/eq.ts`, `src/report/sections.ts`
+- Test: `tests/report.sections.test.ts`
+
+**Interfaces:**
+- Consumes: `ReportData`, `*Steps`, `sig4Text`, `sig4Tex`, `lib.katex`
+- Produces:
+  - `class EqCounter { n: number; tables: number; figs: number; eq(tex: string): string; tableCaption(text: string): string; figCaption(text: string): string }` — `eq` = `renderToString(tex + "\\tag{n}", { displayMode: true, throwOnError: false })`; `tableCaption` คืน `ตารางที่ ${++tables} ${text}`; `figCaption` คืน `รูปที่ ${++figs} ${text}` (ตัวนับเดียวกันใช้ต่อใน Task 5)
+  - `sectionBlocks(d: ReportData, eq: EqCounter): HTMLElement[]` — block ระดับบนสุดของหัวข้อ 1–6 ตามลำดับ (หัวข้อระดับ 1 มี `data-break="before"` ยกเว้นหัวข้อ 1)
+
+**เนื้อหาที่ต้องมี (หัวข้อระดับ 1 ใช้ `h2`, ย่อยใช้ `h3`):**
+1. `1. ข้อมูลทั่วไปและพารามิเตอร์` — หัวรายงาน (ชื่อ, ไฟล์, ชีต, วันที่, วิธี fit ทั้ง 3, `BC_NAME[bc]`, จำนวนแถวที่วิเคราะห์) + ตาราง `ตารางที่ 1` พารามิเตอร์: L, e, E_p, หน้าตัด (+ D, t หรือ I), I, E_pI_p, CF, ตัวเลือกกลับเครื่องหมาย/tare ที่เปิด, h, Δz, ความลึก p–y, ค่า F ของ profile, gauge (คอลัมน์ + z)
+2. `2. ข้อมูลแถวตัวอย่างและการแปลง strain เป็นโมเมนต์` — แถว Excel, F, LVDT; สมการ `M_i = s\,\varepsilon_i\,CF` แล้วแทนค่า gauge แรกเต็มบรรทัด; ตารางทุก gauge (z, ε, M)
+3. `3. วิธีที่ 1: Polynomial degree 5` — ทฤษฎี (สมการ M(z), BC, เป้าหมาย least squares, normal equations รูปสัญลักษณ์ `\mathbf{A}\mathbf{a}=\mathbf{b}` และนิยามสมาชิก); ตาราง r_i (และ b₃, b₄, rr เมื่อใช้ M(L)=0); ตารางคำตอบ a₀…a₅; สมการ M(z), V(z), p(z) ที่แทนสัมประสิทธิ์จริงแล้ว; R², RMSE; ตาราง M วัด / M fit / V / p ที่ความลึก gauge
+4. `4. วิธีที่ 2: B-spline linear` — ทฤษฎี; ตาราง node (Z, M, h, ความชัน); แทนตัวเลข finite difference ที่ node i = 1 ครบทุกพจน์ทั้ง V และ p; ตาราง V, p ทุก node
+5. `5. วิธีที่ 3: Cubic spline` — ทฤษฎี (ระบบสมการ, BC, เกณฑ์ ∫(S″)²); ตาราง h_i; ตาราง u, w ราย node; แทนตัวเลข `M_k = -\langle u,w\rangle/\langle w,w\rangle`; ตาราง m_i สุดท้าย; ตารางสัมประสิทธิ์ 4 ตัวต่อช่วง
+6. `6. การแอ่นตัวตาม {BC_NAME[bc]}` — สมการอินทิเกรต; สำหรับแต่ละวิธี: E_pI_p, Y_p(L), Θ_p(L), (A เมื่อ BC 2), แทนค่าหา C₁ = y₀ และ C₂ = θ₀; ตาราง y และ θ ที่ความลึก p–y
+- วิธีที่ error: หัวข้อนั้นแสดงทฤษฎีตามปกติ แล้วแทนตัวอย่างด้วยกล่อง `.rpt-error` ที่มีข้อความ `MethodResult.error`
+- ทุกตารางมีคำบรรยายจาก `EqCounter.tableCaption()` ด้านบน เรียงเลขต่อเนื่องทั้งรายงาน
+
+- [ ] **Step 1: test** `report.sections.test.ts` (ใช้ katex stub ของ harness):
+  - `"headings"`: ข้อความ `h2` = 6 หัวข้อตามรายการด้านบน (หัวข้อ 6 ลงท้ายด้วย `BC_NAME[bc]`)
+  - `"equation numbers"`: ทุก TeX ที่ส่งเข้า stub ลงท้ายด้วย `\tag{1}`, `\tag{2}`, … ต่อเนื่องไม่ซ้ำ
+  - `"numbers use 4 significant digits"`: ค่า a₃ ในตารางคำตอบเท่ากับ `sig4Text(R.prof[row].A.fit.coef[3])`
+  - `"worked row follows choice"`: `row = 1` ทำให้ข้อความแถว Excel ในหัวข้อ 2 เป็น `rowChoices[1]` ของแถวนั้น
+  - `"failed method shows error"` (Review Focus 1): scenario `poly-gauge-at-0` → หัวข้อ 4 และ 5 มี `.rpt-error` ที่ข้อความเท่ากับ `methods.lin.error`/`methods.cub.error`; หัวข้อ 3 ไม่มี `.rpt-error`
+  - `"no author field"`: ไม่มีคำว่า `ผู้จัดทำ`
+- [ ] **Step 2:** รัน `npx vitest run tests/report.sections.test.ts` — คาดว่า FAIL
+- [ ] **Step 3:** เขียน `eq.ts`, `sections.ts` ตาม Interfaces และรายการเนื้อหา
+- [ ] **Step 4:** รัน test เดิม — คาดว่า PASS
+- [ ] **Step 5:** commit `feat(report): worked-example sections 1–6`
+
+### Task 5: หัวข้อ 7 — เทียบ 3 วิธี (ตาราง + ภาพกราฟวางคู่)
+
+**Files:**
+- Create: `src/report/compare.ts`, `src/report/figures.ts`
+- Modify: `tests/helpers/drive.ts` (เพิ่ม `toImage` ใน `plotlyStub` เก็บ figure ลง `sinks.images` และคืน `"data:image/png;base64,AA=="`)
+- Test: `tests/report.compare.test.ts`
 
 **Interfaces:**
 - Produces:
-  - `S: { wb: unknown; fileName: string; sheet: SheetView; gauges: Record<string, {on?: boolean; z?: number}>; method: "poly"|"lin"|"cub"; bc: 1|2|3; R: AnalysisResult | null }`
-  - `store.get(k: string): string | null`, `store.set(k: string, v: string): void` (prefix `"pya:"`, ห่อ try/catch เหมือน Ref:251-254)
-  - `saveInputs(root: Document): void`, `loadInputs(root: Document): void` — ตรรกะ Ref:563-577
+  - `type FigureSpec = { key: string; method: Method; data: object[]; layout: object }`
+  - `compareTable(d: ReportData, eq: EqCounter): HTMLElement` — แถว: M วัดและ M fit ที่แต่ละ gauge, M_max, z ที่ M_max (grid L/4000 แบบเดียวกับ `result-table.ts`), y(0), θ(0), p และ y ที่แต่ละความลึก p–y; คอลัมน์: ปริมาณ, หน่วย, Polynomial, B-spline linear, Cubic spline (ช่องของวิธีที่ error แสดง `–` และหมายเหตุใต้ตาราง)
+  - `figureSpecs(d: ReportData): FigureSpec[][]` — 5 แถว × 3 วิธี: `M`, `V`, `p`, `y`, `py`; แถว M/V/p/y ใช้ทุกค่า F ใน `R.prof` (ข้อมูลเดียวกับกราฟแท็บผลลัพธ์), แถว `py` ใช้ `R.pyPts` ทุกความลึก; ชื่อแกนเหมือนแท็บผลลัพธ์ ชื่อเส้น `F = 109.8 N (row 46)` / `z = 0.1 m`; ไม่มีคำไทย
+  - `renderFigure(spec: FigureSpec): Promise<string>` — `lib.Plotly.toImage({ data, layout }, { format: "png", width: 600, height: 760, scale: 2 })`
+  - `compareBlocks(d: ReportData, eq: EqCounter): Promise<HTMLElement[]>` — `h2` `7. ผลการเปรียบเทียบ 3 วิธี` (`data-break="before"`), ตาราง, แล้ว 5 block `figure.rpt-fig3` (3 ภาพวางคู่ในแถวเดียว กว้างภาพละ 1/3 หน้า) พร้อม `figcaption` `รูปที่ n …` ภาษาไทย; วิธีที่ error แสดงกล่อง `.rpt-error` แทนภาพ
 
-- [ ] **Step 1: test** `storage.test.ts` — `"loads values written by ref"`: รัน ref `drive()` ของ scenario ที่ตั้งค่าเยอะ, คัดลอก `storage` ทั้งหมดลง localStorage ของ jsdom แอปใหม่, เรียก `loadInputs` แล้วทุก `[data-persist]` มีค่าเท่า ref, `S.gauges`, `S.bc`, `S.method` เท่ากัน; `"writes identical keys"`: ใส่ค่าเดียวกันในแอปใหม่แล้ว `saveInputs` → ชุด key/value ใน localStorage เท่ากับของ ref ทุกตัว; `"gauge keys follow header row"` (Review Focus 3): เปลี่ยน `hdrRow` หลังติ๊ก gauge แล้ว gauge ที่ติ๊กหายเหมือน Ref; `"storage blocked"`: ให้ `localStorage.getItem` throw → `loadInputs` ไม่ throw
-- [ ] **Step 2:** รัน `npx vitest run tests/storage.test.ts` — คาดว่า FAIL
-- [ ] **Step 3:** สร้าง `state.ts`, `storage.ts` ตาม Interfaces (test ใช้ `index.html` จาก Task 4)
-- [ ] **Step 4:** รัน test — คาดว่า PASS
-- [ ] **Step 5:** commit `feat: state and storage compatible with ref keys`
+- [ ] **Step 1: test** `report.compare.test.ts`:
+  - `"table matches results"`: ค่า M_max ของ Polynomial ในตารางเท่ากับ `sig4Text` ของค่าที่ `result-table.ts` คำนวณ (ทำซ้ำในแท็บผลลัพธ์ด้วยวิธี `poly` แล้วอ่านคอลัมน์ M_max)
+  - `"5 rows x 3 figures"`: `figureSpecs` ได้ 5 แถว แถวละ 3 spec เรียง `poly, lin, cub`
+  - `"figure data equals results tab"`: แถว M ของวิธี `cub` มี `x` ของเส้นแรก `expectBitEqual` กับ `R.prof[0].M`
+  - `"ascii only"` (Review Focus 3): ทุก string ใน `data` และ `layout` ของทุก spec ตรง `/^[\x20-\x7E]*$/`
+  - `"failed method"`: scenario `poly-gauge-at-0` → แต่ละ `figure.rpt-fig3` มี `img` 1 รูป และ `.rpt-error` 2 กล่อง
+- [ ] **Step 2:** รัน `npx vitest run tests/report.compare.test.ts` — คาดว่า FAIL
+- [ ] **Step 3:** เขียน `compare.ts`, `figures.ts`; ธีมสีใช้ `COLORS`/`THEME` จาก `chart-theme.ts`, layout ขนาดคงที่ ไม่มี modebar
+- [ ] **Step 4:** รัน test เดิม — คาดว่า PASS
+- [ ] **Step 5:** commit `feat(report): three-method comparison table and side-by-side figures`
 
-### Task 6: แท็บข้อมูลนำเข้า + พารามิเตอร์ (wiring)
+### Task 6: ประกอบรายงานในแท็บ + แถบเครื่องมือ + ย่อบนมือถือ
 
 **Files:**
-- Create: `src/ui/file-panel.ts`, `src/ui/columns-panel.ts`, `src/ui/section-panel.ts`, `src/ui/toggles.ts`, `tests/helpers/app-harness.ts`
-- Modify: `src/main.ts`
-- Test: `tests/inputs.test.ts`
+- Create: `src/ui/report-panel.ts`
+- Modify: `index.html` (ใน `#panel-theory` ก่อน `#eqs`: `<div class="rpt-bar" id="rptBar">` มี `<select id="rptRow">`, `<button id="rptPdf">ดาวน์โหลด PDF</button>`, `<button id="rptPrint">พิมพ์</button>`; หลัง `#eqs`: `<div class="rpt-wrap" id="report">`), `src/ui/analyse-action.ts`, `src/main.ts`, `tests/flow.test.ts`, `tests/render.parity.test.ts`
+- Test: `tests/report.panel.test.ts`
 
 **Interfaces:**
-- Consumes: `S`, `store`, `saveInputs`, `loadSheet`, `headerOf`, `gaugeKey`, `sectionProps`, `setStatus`
+- Consumes: `computeReport`, `sectionBlocks`, `compareBlocks`, `paginate`, `EqCounter`, `readForm`, `S`
 - Produces:
-  - `renderPreview(): void`, `renderColumns(): void`, `setG(j: number, patch): void`, `updateSection(): void`, `syncToggles(): void`
-  - `loadApp(): Promise<AppHandle>`; `AppHandle.drive(s: Scenario): Promise<Capture>` — ขั้นตอนเดียวกับ ref harness แต่ใช้ DOM แอปใหม่ (`vi.mock` ของ `plotly.js-dist-min` และ `katex` ให้เก็บ capture แบบเดียวกัน)
+  - `renderReport(): Promise<void>` — สร้าง `ReportData` จาก `S`, ใส่ option ของ `#rptRow` (คงค่าเลือกเดิมถ้ายังมี index นั้น), สร้าง block, วัดความสูงด้วย `el.getBoundingClientRect().height` ใน container ซ่อนที่กว้าง 650 px (`#report` ต้องมองเห็นได้ทาง layout: ใช้ `visibility:hidden; position:absolute` ระหว่างวัด), แล้ว `paginate()` ลง `#report`; ระหว่างทำ `#rptPdf`/`#rptPrint` disabled
+  - `clearReport(): void` — `#report` ว่าง, `#rptRow` ว่าง, ปุ่ม disabled
+  - `fitReportToWidth(): void` — ตั้ง `--rpt-scale` บน `#report` = `min(1, clientWidth / 794)` และความสูง wrapper ให้เท่ากับความสูงหลังย่อ; เรียกตอน `onTabShown("theory")` และ `resize` ของ window
+  - `analyse()` เรียก `renderEqs()` แล้ว `void renderReport()`; stage `"method"` ของวิธีที่เลือกเรียก `clearReport()` ด้วย
+- Test harness: `driveApp` รอ `renderReport` เสร็จ (export promise `lastReport` จาก `report-panel.ts`)
 
-- [ ] **Step 1: test** `inputs.test.ts` — หลังโหลด workbook เดียวกันในทั้งสองฝั่ง: ข้อความใน `#preview` ทุกเซลล์ (`td` text, `title`) และ class แถว (`hdr`, `d1`, `skip`) เท่ากัน; option ของ `#fCol`, `#lvCol`, `#rgFrom`, `#rgTo` มี `value` และข้อความเท่ากัน; ปุ่ม `#rgApply`, `#rgClear`, `#fillDepth` ให้ `S.gauges` เท่ากันและคำเตือนคอลัมน์ที่หาความลึกไม่ได้มีรายชื่อคอลัมน์เดียวกัน; `#secOut` แสดงตัวเลข I, EI, CF ทางทฤษฎีเท่ากันสำหรับ hollow/solid/custom; คลิก radio H/D1 ในตาราง preview เปลี่ยน `#hdrRow`/`#d1Row` เหมือนกัน; radio `bc` กับ `#segBC` sync กันสองทาง
-- [ ] **Step 2:** รัน `npx vitest run tests/inputs.test.ts` — คาดว่า FAIL
-- [ ] **Step 3:** ย้าย handler จาก `ref/index.html:437-560, 578-590` มาตาม Interfaces; HTML ของ preview/gauge table ใช้ class ใหม่ตามธีม แต่ข้อมูลและ `data-*` เดิม
-- [ ] **Step 4:** รัน test — คาดว่า PASS
-- [ ] **Step 5:** commit `feat(ui): input and parameter tabs wired to ref behavior`
+- [ ] **Step 1: test** `report.panel.test.ts`:
+  - `"report after analyse"`: หลัง `driveApp(OK_SCENARIOS[0])` มี `.rpt-page` ≥ 1 ใน `#report`, ปุ่มสองปุ่ม enabled, `#rptRow` มี option เท่ากับจำนวน `S.R.prof`
+  - `"eqs unchanged and first"`: TeX ที่ `#eqs` ใช้ยังเท่ากับ Ref (เทียบ `cap.tex.slice(0, refTex.length)`)
+  - `"toolbar change regenerates"` (Review Focus 2): คลิก `#segBC button[data-v="3"]` → หัวข้อ 6 ลงท้ายด้วย `BC_NAME[3]`; เปลี่ยน `#rptRow` เป็น option 2 → หัวข้อ 2 แสดงแถว Excel ของ option นั้น
+  - `"method error clears report"`: ตั้ง gauge z = 0 แล้วเลือกวิธี `lin` จากแถบผลลัพธ์ → `#report` ว่าง, ปุ่ม disabled
+  - `"scale on narrow screen"`: mock `clientWidth = 343` → `--rpt-scale` = `343/794` (เทียบทศนิยม 4 ตำแหน่ง)
+- [ ] **Step 2:** แก้ test เดิม: `flow.test.ts` และ `render.parity.test.ts` เทียบ `a.tex.slice(0, r.tex.length)` กับ `r.tex` และเทียบเฉพาะ `plotOrder` ของ 7 กราฟแท็บผลลัพธ์ (รายงานใช้ `toImage` ไม่เรียก `newPlot`)
+- [ ] **Step 3:** รัน `npx vitest run tests/report.panel.test.ts` — คาดว่า FAIL
+- [ ] **Step 4:** เขียน `report-panel.ts`, แก้ `index.html`, `analyse-action.ts`, `main.ts`
+- [ ] **Step 5:** รัน `npm test` ทั้งชุด — คาดว่า PASS ทั้งหมด (รวม parity เดิม 160 ตัว)
+- [ ] **Step 6:** commit `feat(report): report panel in theory tab with row selector and mobile scaling`
 
-### Task 7: แท็บผลลัพธ์ + สมการ (กราฟ, ตาราง, TeX)
-
-**Files:**
-- Create: `src/ui/chart-theme.ts`, `src/ui/charts.ts`, `src/ui/result-table.ts`, `src/ui/equations.ts`
-- Test: `tests/render.parity.test.ts`
-
-**Interfaces:**
-- Consumes: `S.R: AnalysisResult`, `METHOD_NAME`, `BC_NAME`, `ppEval`, `fmt`
-- Produces: `renderResults(): void` (เรียก `renderCharts`, `renderTable`, `renderEqs`); `COLORS: string[]` (10 สี โทนทางการ สีแรก `#B4530E`, มี `#2B2F36` และสีน้ำเงิน/เขียว/ม่วงหม่นที่แยกกันชัด)
-
-- [ ] **Step 1: test** `render.parity.test.ts` — ทุก scenario ที่สำเร็จ: สำหรับแต่ละกราฟใน `plots` ทุก trace มี `x`, `y`, `mode`, `type`, `name`, `customdata`, `text`, `hovertemplate`, `marker.symbol`, `line.dash`, `legendgroup`, `showlegend` เท่ากับ Ref (`expectBitEqual`); `layout.title.text`, `xaxis.title.text`, `yaxis.title.text`, `yaxis.range`, `shapes[*].y0`, `annotations[*].text` เท่ากัน; `config.toImageButtonOptions.filename` และ `format`, `scale` เท่ากัน; อนุญาตให้ต่างได้เฉพาะ `line.color`, `marker.color`, `font`, `gridcolor`, `linecolor`, `zerolinecolor`, `paper_bgcolor`, `plot_bgcolor`, `legend.bgcolor/bordercolor`; ตาราง `#tbl` ข้อความทุกเซลล์ตัวเลขเท่ากัน; อาร์เรย์ `tex` เท่ากันทุกสตริง
-- [ ] **Step 2:** รัน `npx vitest run tests/render.parity.test.ts` — คาดว่า FAIL
-- [ ] **Step 3:** ย้าย `ref/index.html:771-968` มา เปลี่ยนได้เฉพาะคีย์สี/ฟอนต์ที่ระบุใน Step 1 และ class/CSS ของ container; ฟอนต์กราฟ `IBM Plex Sans Thai`; `#eqs` render ลงแท็บสมการ
-- [ ] **Step 4:** รัน test — คาดว่า PASS
-- [ ] **Step 5:** commit `feat(ui): themed results, table and equations with parity`
-
-### Task 8: ปุ่มวิเคราะห์, สลับแท็บ, resize กราฟ, export
+### Task 7: ส่งออก PDF และพิมพ์
 
 **Files:**
-- Create: `src/ui/analyse-action.ts`
-- Modify: `src/main.ts`, `src/ui/tabs.ts`
-- Test: `tests/flow.test.ts`
+- Create: `src/report/pdf.ts`
+- Modify: `package.json` (เพิ่ม `html-to-image@1.11.11`, `jspdf@<3.x ที่ audit สะอาด>`), `src/ui/report-panel.ts`, `tests/setup.ts` (mock `html-to-image` และ `jspdf`)
+- Test: `tests/report.pdf.test.ts`
 
 **Interfaces:**
-- Consumes: `collect`, `runAnalysis`, `renderResults`, `profileCsv`, `pyCsv`, `showTab`, `onTabShown`, `setStatus`
-- Produces: `analyse(opts: { fromRunButton: boolean }): void`, `download(name: string, text: string): void`
+- Produces:
+  - `exportPdf(pages: HTMLElement[], fileName: string): Promise<void>` — รอ `document.fonts.ready`; ต่อหน้า: ล้าง transform ชั่วคราว, `toJpeg(page, { pixelRatio: 2, quality: 0.92, backgroundColor: "#ffffff", width: 794, height: 1123 })`, `pdf.addImage(img, "JPEG", 0, 0, 210, 297)`; หน้าที่ 2 เป็นต้นไปเรียก `pdf.addPage("a4", "portrait")` ก่อน; จบด้วย `pdf.save(fileName)`
+  - `printReport(): void` — `window.print()`
+  - ใน `report-panel.ts`: คลิก `#rptPdf` → disabled + ข้อความ `กำลังสร้าง PDF…` จนเสร็จ แล้วคืนข้อความเดิม; error → `setStatus("err", "สร้าง PDF ไม่สำเร็จ: " + message)`
 
-- [ ] **Step 1: test** `flow.test.ts` — `"run success switches to results"`: กด `#run` กับ scenario ปกติ → แท็บ results `aria-selected="true"` และ `#status` kind `ok`/`warn`; `"run error stays"`: scenario ผิด → แท็บ params ยังเลือกอยู่, `#status` มี class `err`, `S.R` เดิมไม่ถูกล้าง (เหมือน Ref); `"toolbar rerun with method error"` (Review Focus 2): ใช้วิธี `poly` วิเคราะห์สำเร็จ แล้วตั้ง gauge z = 0 แล้วคลิก `#segMethod [data-v=lin]` → แท็บ results ยังเลือกอยู่, `#resBody` มีข้อความ error เดียวกับ Ref; `"charts resize when tab shown"` (Review Focus 1): spy `Plotly.Plots.resize` ถูกเรียกกับทุก `.plot` เมื่อ `showTab("results")`; `"full parity"`: `AppHandle.drive(s)` เทียบกับ `RefHandle.drive(s)` ทุก scenario ด้วย `expectBitEqual` ทุกฟิลด์ของ `Capture` ยกเว้นสีตามที่ Task 7 อนุญาต, `status.text` (เทียบเฉพาะตัวเลขที่ดึงด้วย regex `-?\d+(\.\d+)?` หลังตัดส่วน `(… ms)` ออก) และ `resBodyText`
-- [ ] **Step 2:** รัน `npx vitest run tests/flow.test.ts` — คาดว่า FAIL
-- [ ] **Step 3:** เขียน `analyse` ตาม `ref/index.html:702-766` + เงื่อนไข `fromRunButton && R !== null` → `showTab("results")`; `download` ตาม Ref:971-975 (ใส่ BOM ไว้ใน `profileCsv`/`pyCsv` แล้ว จึงไม่ใส่ซ้ำ); `onTabShown("results")` เรียก `Plotly.Plots.resize` ทุกกราฟ
-- [ ] **Step 4:** รัน `npm test` ทั้งชุด — คาดว่า PASS ทั้งหมด; รัน `npm run build` — คาดว่าไม่มี error จาก `tsc`
-- [ ] **Step 5:** ตรวจด้วยตาใน `npm run dev`: โหลดไฟล์จริง, วิเคราะห์ทั้ง 3 วิธี × 3 BC, export CSV และ PNG ได้ชื่อไฟล์เดิม, ที่ 375px กราฟไม่ล้นกรอบ
-- [ ] **Step 6:** commit `feat: analyse flow, tab switching, exports; full ref parity`
+- [ ] **Step 1: test** `report.pdf.test.ts` (mock `toJpeg`, `jsPDF`):
+  - `"one image per page"`: รายงาน 3 หน้า → `toJpeg` 3 ครั้ง, `addPage` 2 ครั้ง, `addImage` อาร์กิวเมนต์ `("…", "JPEG", 0, 0, 210, 297)`, `save` ด้วย `${fileName}_report_bc${bc}.pdf`
+  - `"waits for fonts"`: `document.fonts.ready` ถูก await ก่อน `toJpeg` ครั้งแรก
+  - `"button guards"` (Review Focus 5): ก่อนวิเคราะห์ `#rptPdf.disabled === true`; คลิกสองครั้งติดกันระหว่างสร้าง → `save` ครั้งเดียว
+  - `"failure reported"`: `toJpeg` reject → `#status .msg.err` มี `สร้าง PDF ไม่สำเร็จ`, ปุ่ม enabled อีกครั้ง
+  - `"print"`: คลิก `#rptPrint` → `window.print` ถูกเรียก 1 ครั้ง
+- [ ] **Step 2:** รัน `npx vitest run tests/report.pdf.test.ts` — คาดว่า FAIL
+- [ ] **Step 3:** ติดตั้ง dependency (`npm install --save-exact html-to-image@1.11.11 jspdf@…` แล้ว `npm audit --omit=dev` ต้องไม่มี advisory ใหม่จากสองแพ็กเกจนี้) แล้วเขียน `pdf.ts` + ผูกปุ่ม
+- [ ] **Step 4:** รัน `npm test` และ `npm run build` — คาดว่า PASS และ build ไม่มี error
+- [ ] **Step 5: ตรวจในเบราว์เซอร์จริง** (`npm run dev`, ไฟล์ตัวอย่างใน `.tmp/`):
+  - จอ 1280 px: หน้า A4 เรียงกัน เลขสมการชิดขวา เลขหน้าถูก ไม่มีหัวข้อค้างท้ายหน้า
+  - จอ 375 px: หน้าย่อพอดีความกว้าง ไม่มี horizontal scroll ระดับหน้า สูตรไม่เพี้ยน
+  - ดาวน์โหลด PDF: เปิดไฟล์แล้วภาษาไทย (สระ/วรรณยุกต์) และสูตร KaTeX ตรงกับหน้าจอ จำนวนหน้าเท่ากับบนจอ
+  - พิมพ์ → Save as PDF: ไม่มีแถบเครื่องมือ แท็บ หรือ `#eqs` เดิม; หนึ่งหน้ารายงานต่อหนึ่งหน้ากระดาษ
+- [ ] **Step 6:** commit `feat(report): PDF download and print`
 
 ---
 
 ## ภาคผนวก A — สเปกที่ยืนยันแล้ว
 
-1. เปลี่ยนแค่หน้าตาและการแสดงผล การคำนวณและฟังก์ชันการใช้งานต้องเหมือน `ref\index.html` ทุกอย่าง
-2. ไฟล์ `ref\index.html` ห้ามแก้ไข
-3. Web app ใช้ Vite + Vanilla TypeScript ไม่ใช้เฟรมเวิร์ก UI
-4. สูตรคำนวณย้ายมาบรรทัดต่อบรรทัด เพิ่มได้แค่ type
-5. แยกโค้ดเป็น module ชัดเจน ไม่ใช่ `.html` เดี่ยว
-6. ไลบรารีและฟอนต์โหลดจาก CDN ได้ (ต้องต่อเน็ตได้)
-7. โปรเจกต์อยู่โฟลเดอร์หลัก `C:\file collector\code\P-Y curve` คู่กับ `ref/`
-8. `git init` ในเครื่อง ไม่ push
-9. ธีมทางการ ส้ม KMUTT + เทาเข้ม รหัสสีให้ผู้ใช้ตรวจ
-10. ไม่มีโลโก้/ชื่อมหาวิทยาลัย/คณะ/ภาควิชา/ผู้จัดทำ
-11. ชื่อ "Pile p–y Analyzer" ฟอนต์ IBM Plex Sans Thai
-12. ธีมสว่างอย่างเดียว ใช้บนมือถือได้ดี
-13. ภาษาไทย เรียบเรียงทางการขึ้นได้ ความหมายเดิม
-14. แท็บบน 4 แท็บ: ข้อมูลนำเข้า / พารามิเตอร์ (ปุ่มวิเคราะห์ท้ายแท็บ) / ผลลัพธ์ / สมการและทฤษฎี
-15. วิเคราะห์สำเร็จสลับไปแท็บผลลัพธ์ มี error อยู่แท็บเดิม
-16. แถบสถานะใต้แท็บ เห็นทุกแท็บ
-17. กราฟเปลี่ยนสี/ฟอนต์/กรอบ/grid ได้
-18. ข้อมูลกราฟ ชื่อแกน หน่วย ชื่อไฟล์ PNG คงเดิม
-19. localStorage key/รูปแบบเดิม (`pya:`)
-20. Test อัตโนมัติรัน Ref กับโค้ดใหม่ด้วย input เดียวกัน
-21. ทุกค่าตรงกันทุกบิต รวม CSV profile และ p–y
+1. เนื้อหาสูตรเดิมของวิธีที่เลือกอยู่คงไว้ และเพิ่มรายงานวิชาการฉบับเต็มต่อจากนั้น
+2. การคำนวณทุกอย่างใช้ฟังก์ชันเดิม ห้ามเปลี่ยนผลแม้แต่บิตเดียว
+3. คำนวณครบ 3 วิธี fit จากข้อมูลและพารามิเตอร์ชุดเดียวกัน การแอ่นตัวใช้เฉพาะ BC ที่เลือกอยู่
+4. วิธีที่คำนวณไม่ได้ แสดงข้อความ error เดิมในช่อง/กราฟของวิธีนั้น วิธีอื่นแสดงตามปกติ
+5. หัวข้อ 1: ข้อมูลทั่วไปและพารามิเตอร์ (อัตโนมัติเท่านั้น: ชื่อรายงาน, ไฟล์, ชีต, วันที่, ตารางพารามิเตอร์ ไม่มีชื่อผู้จัดทำ)
+6. หัวข้อ 2: ข้อมูลแถวตัวอย่างและการแปลง strain → M
+7. หัวข้อ 3: Polynomial degree 5 (ทฤษฎี + แทนตัวเลขจริงทุกขั้น)
+8. หัวข้อ 4: B-spline linear (ทฤษฎี + แทนตัวเลขจริงทุกขั้น)
+9. หัวข้อ 5: Cubic spline (ทฤษฎี + แทนตัวเลขจริงทุกขั้น)
+10. หัวข้อ 6: การแอ่นตัวตาม BC ที่เลือก แทนตัวเลขครบ 3 วิธี
+11. หัวข้อ 7: ผลเทียบ 3 วิธี — ตารางตัวเลข; กราฟ M, V, p, y วางคู่กัน 3 วิธี (ไม่ซ้อน) แสดงทุกค่า F ที่เลือก; p–y curve วางคู่กัน 3 วิธี
+12. ตัวอย่างการคำนวณใช้แถวเดียว เลือกจาก dropdown ของค่า F ที่ใช้ทำ profile
+13. เมทริกซ์แสดงเป็นสูตรสัญลักษณ์ + ตารางคำตอบราย node
+14. ตัวเลขแสดงเลขนัยสำคัญ 4 ตัว ปัดเฉพาะตอนแสดง
+15. มีเลขสมการ (1), (2), … และเลขหน้าท้ายกระดาษ
+16. หน้า A4 แนวตั้ง บนมือถือย่อทั้งหน้าให้พอดีจอ
+17. กราฟเป็นภาพนิ่ง หน้าจอกับ PDF ตรงกัน
+18. ตัวอักษรไทยและสูตรไม่เพี้ยนทั้งคอมและมือถือ
+19. ปุ่ม "ดาวน์โหลด PDF" ได้ไฟล์ .pdf ทันที (หน้าเป็นภาพความละเอียดสูง ยอมรับว่าคัดลอกข้อความไม่ได้และไฟล์ใหญ่)
+20. ปุ่ม "พิมพ์" สำหรับ PDF แบบ vector ผ่าน Save as PDF
+21. Dropdown แถวตัวอย่าง, ปุ่ม PDF และปุ่มพิมพ์ อยู่แถบบนสุดของแท็บสมการ และไม่อยู่ใน PDF
 
-## ภาคผนวก B — ความเสี่ยงที่ผู้ใช้ควรรู้
+## ภาคผนวก B — ความเสี่ยง
 
-- `xlsx@0.18.5` (เวอร์ชันเดียวกับ Ref) มีช่องโหว่ที่รู้จัก: prototype pollution (CVE-2023-30533) และ ReDoS (CVE-2024-22363) เมื่อเปิดไฟล์ Excel ที่ไม่น่าไว้ใจ แผนนี้คงเวอร์ชันเดิมเพื่อให้ผลอ่านไฟล์ตรงกับ Ref ทุกบิต ถ้าจะอัปเกรดต้องรัน parity test ใหม่ทั้งหมด
-- localStorage แยกตาม origin: ค่าที่ Ref บันทึกไว้จะโหลดเข้าแอปใหม่ได้เฉพาะเมื่อเปิดจาก origin เดียวกัน (ผู้ใช้ยอมรับแล้ว)
-- รหัสสีใน Global Constraints เป็นค่าที่ผมเลือก ไม่ได้มาจาก CI ทางการของ KMUTT
+- `html-to-image` ใช้ SVG `foreignObject` ซึ่ง Safari บน iOS รองรับไม่สมบูรณ์ ภาพ PDF อาจเพี้ยนบน iPhone/iPad; ปุ่ม "พิมพ์" ยังใช้ได้เป็นทางเลือก ต้องตรวจใน Step 5 ของ Task 7 และแจ้งผลตามจริง
+- `html-to-image` ต้องดึง CSS ของ Google Fonts มาฝังในภาพ ถ้าไม่มีอินเทอร์เน็ตตอนกด PDF ตัวอักษรไทยในภาพจะใช้ฟอนต์สำรอง
+- จำนวนหน้ารายงานเพิ่มตามจำนวน gauge และค่า F; block ที่ยาวเกินหน้าจะถูกย่อ ทำให้ตัวอักษรในตารางนั้นเล็กลง
