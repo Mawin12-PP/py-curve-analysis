@@ -8,6 +8,7 @@ import { loadInputs, saveInputs } from "./storage";
 import { initAnalyseActions, onToggleChanged } from "./ui/analyse-action";
 import { initTabs } from "./ui/tabs";
 import { initFilePanel } from "./ui/file-panel";
+import { initSamplePanel } from "./ui/sample";
 import { initColumnsPanel } from "./ui/columns-panel";
 import { initSectionPanel, updateSection } from "./ui/section-panel";
 import { initToggles } from "./ui/toggles";
@@ -15,6 +16,7 @@ import { initReportPanel } from "./ui/report-panel";
 
 initTabs();
 initFilePanel();
+initSamplePanel();
 initColumnsPanel();
 initSectionPanel();
 initToggles(onToggleChanged);

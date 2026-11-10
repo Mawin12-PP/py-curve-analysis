@@ -12,6 +12,8 @@ export const FIGURE_KEYS: FigureKey[] = ["M", "V", "p", "y", "py"];
 export type FigureSpec = { key: FigureKey; method: Method; data: object[]; layout: object; error?: string };
 
 export const FIG_SIZE = { width: 400, height: 520, scale: 3 };
+/** p–y figures are stacked one per row (full width), so they are wider than tall. */
+export const PY_SIZE = { width: 560, height: 270, scale: 3 };
 
 const lbl = (s: Profile) => `F = ${s.r.F.toFixed(1)} N (row ${s.r.row})`;
 
@@ -78,7 +80,7 @@ export function figureSpecs(d: ReportData): FigureSpec[][] {
     const R = r.R, [xT, yT] = AXES[key];
     const data = key === "py" ? pyData(R) : profileData(key, R);
     const extra = key === "py" ? {} : { yaxis: depthAxis(R) };
-    const layout = baseLayout(METHOD_NAME[m], xT, yT, extra, m === legendOn);
+    const layout = baseLayout(METHOD_NAME[m], xT, yT, extra, key === "py" || m === legendOn);
     if (key === "y") Object.assign(layout, { shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: 0, y1: 0, line: { color: THEME.ground, width: 1, dash: "dot" } }] });
     return { key, method: m, data, layout };
   })));
@@ -106,5 +108,5 @@ function shareAxes(key: FigureKey, row: FigureSpec[]): FigureSpec[] {
 }
 
 export function renderFigure(spec: FigureSpec): Promise<string> {
-  return lib.Plotly.toImage({ data: spec.data, layout: spec.layout }, { format: "png", ...FIG_SIZE });
+  return lib.Plotly.toImage({ data: spec.data, layout: spec.layout }, { format: "png", ...(spec.key === "py" ? PY_SIZE : FIG_SIZE) });
 }

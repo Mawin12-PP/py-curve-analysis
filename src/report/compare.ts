@@ -6,7 +6,7 @@ import { esc } from "../ui/dom";
 import { METHODS, type ReportData } from "./compute";
 import { block, heading, para, table } from "./dom";
 import { EqCounter } from "./eq";
-import { FIGURE_KEYS, figureSpecs, renderFigure, type FigureKey } from "./figures";
+import { FIGURE_KEYS, figureSpecs, renderFigure, type FigureKey, type FigureSpec } from "./figures";
 import { sig4Text as X } from "./format";
 
 /** M_max on the fixed grid L/4000 — same rule as the results table (src/ui/result-table.ts). */
@@ -48,11 +48,12 @@ const CAPTION: Record<FigureKey, string> = {
 
 export async function compareBlocks(d: ReportData, q: EqCounter): Promise<HTMLElement[]> {
   const out: HTMLElement[] = [heading("h2", "7. ผลการเปรียบเทียบ 3 วิธี", true)];
-  out.push(para("ตารางและรูปในหัวข้อนี้คำนวณจากข้อมูลและพารามิเตอร์ชุดเดียวกัน ต่างกันเฉพาะวิธี fit โมเมนต์ รูปของแต่ละวิธีวางเรียงกันจากซ้ายไปขวา: Polynomial degree 5, B-spline linear และ Cubic spline"));
+  out.push(para("ตารางและรูปในหัวข้อนี้คำนวณจากข้อมูลและพารามิเตอร์ชุดเดียวกัน ต่างกันเฉพาะวิธี fit โมเมนต์ รูป M, V, p และ y วางเรียง 3 วิธีจากซ้ายไปขวา (Polynomial degree 5, B-spline linear, Cubic spline) ส่วน p–y curve วางเรียงจากบนลงล่างทีละวิธี เพื่อให้เห็นรูปร่างของเส้นชัดเจน"));
   out.push(compareTable(d, q));
   const specs = figureSpecs(d);
   const imgs = await Promise.all(specs.map(row => Promise.all(row.map(s => s.error ? Promise.resolve("") : renderFigure(s)))));
   specs.forEach((row, i) => {
+    if (FIGURE_KEYS[i] === "py") { pyBlocks(row, imgs[i], q).forEach(b => out.push(b)); return; }
     const cells = row.map((s, j) => s.error
       ? `<div class="rpt-fig3__cell"><div class="rpt-fig3__label">${METHOD_NAME[s.method]}</div><div class="rpt-error">${esc(s.error)}</div></div>`
       : `<div class="rpt-fig3__cell"><img src="${imgs[i][j]}" alt="${esc(`${FIGURE_KEYS[i]} — ${METHOD_NAME[s.method]}`)}"></div>`).join("");
@@ -60,4 +61,17 @@ export async function compareBlocks(d: ReportData, q: EqCounter): Promise<HTMLEl
     out.push(f);
   });
   return out;
+}
+
+/** p–y: one full-width figure per method (stacked), the caption goes under the last one. */
+function pyBlocks(row: FigureSpec[], imgs: string[], q: EqCounter): HTMLElement[] {
+  return row.map((s, j) => {
+    const body = s.error
+      ? `<div class="rpt-fig3__label">${METHOD_NAME[s.method]}</div><div class="rpt-error">${esc(s.error)}</div>`
+      : `<img class="rpt-py" src="${imgs[j]}" alt="${esc(`p–y — ${METHOD_NAME[s.method]}`)}">`;
+    const cap = j === row.length - 1 ? `<figcaption>${esc(q.figCaption(CAPTION.py))}</figcaption>` : "";
+    const b = block(`<div class="rpt-fig1">${body}</div>${cap}`, "rpt-fig3");
+    if (j === 0) b.dataset.break = "before";   // start on a fresh page so all three fit together
+    return b;
+  });
 }

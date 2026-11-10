@@ -4,6 +4,7 @@ import type { Profile } from "../analysis/types";
 import { S } from "../state";
 import { COLORS, PCFG, THEME, depthAxis, layout } from "./chart-theme";
 import { lib } from "./libs";
+import { esc } from "./dom";
 
 export const PLOT_IDS = ["pM", "pV", "pP", "pY", "pPY", "pS", "pH"] as const;
 
@@ -115,6 +116,41 @@ export function renderCharts(): void {
   tH.push({ x: R.all.map(a => a.y0), y: R.all.map(a => a.r.F), type: "scattergl", mode: "lines", line: { color: THEME.y0, width: 1.8, dash: "dash" }, name: "y(0) คำนวณ" });
   if (Number.isFinite(C.h) && C.h > 0) tH.push({ x: R.all.map(a => a.yh), y: R.all.map(a => a.r.F), type: "scattergl", mode: "lines", line: { color: THEME.yh, width: 1.8, dash: "dot" }, name: `y(z = −h) คำนวณ` });
   Plotly.newPlot("pH", tH, layout(`Pile-head: F – displacement — ${sub}`, "Displacement (mm)", "Lateral load, F (N)"), PCFG("head"));
+  tidyLegends();
+}
+
+/** Replace Plotly's in-plot legend with an HTML legend under each chart, so it never covers a curve.
+ *  Display only: runs after newPlot, the figure data and the layout handed to newPlot are untouched. */
+type Tr = { name?: string; showlegend?: boolean; mode?: string; line?: { color?: string; dash?: string }; marker?: { color?: string; symbol?: string } };
+const SYM: Record<string, string> = { circle: "●", "circle-open": "○", "square-open": "□", square: "■", x: "✕", "triangle-up-open": "△", "diamond-open": "◇" };
+
+function legendItem(t: Tr): string | null {
+  if (t.showlegend === false || !t.name) return null;
+  const lines = !!t.mode && t.mode.includes("lines");
+  const col = t.line?.color ?? t.marker?.color ?? "#555";
+  const dash = t.line?.dash === "dash" ? "dashed" : t.line?.dash === "dot" ? "dotted" : "solid";
+  const sw = lines
+    ? `<span class="plegend__line" style="border-top:2px ${dash} ${col}"></span>`
+    : `<span class="plegend__sym" style="color:${col}">${SYM[t.marker?.symbol ?? "circle"] ?? "●"}</span>`;
+  const name = t.name.replace(/^[○□]\s*/, "");
+  return `<span class="plegend__it">${sw}${esc(name)}</span>`;
+}
+
+function tidyLegends(): void {
+  const Plotly = lib.Plotly;
+  if (typeof Plotly?.relayout !== "function") return;
+  for (const id of PLOT_IDS) {
+    const el = document.getElementById(id) as (HTMLElement & { data?: Tr[] }) | null;
+    if (!el?.parentElement) continue;
+    el.parentElement.querySelector(".plegend")?.remove();
+    const items = (el.data ?? []).map(legendItem).filter((x): x is string => x !== null);
+    Plotly.relayout(id, { showlegend: false });
+    if (!items.length) continue;
+    const box = document.createElement("div");
+    box.className = "plegend";
+    box.innerHTML = items.join("");
+    el.after(box);
+  }
 }
 
 /** Re-fit every chart to its container (needed after the results tab becomes visible). */

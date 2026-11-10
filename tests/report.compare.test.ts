@@ -83,13 +83,19 @@ describe("section 7 comparison", () => {
     const root = document.createElement("div");
     for (const b of await compareBlocks(d, new EqCounter())) root.appendChild(b);
     const rows = [...root.querySelectorAll(".rpt-fig3")];
-    expect(rows.length).toBe(5);
-    for (const f of rows) {
+    expect(rows.length).toBe(7);                       // M, V, p, y rows + 3 stacked p–y figures
+    for (const f of rows.slice(0, 4)) {
       expect(f.querySelectorAll("img").length).toBe(1);
       expect(f.querySelectorAll(".rpt-error").length).toBe(2);
       expect(f.querySelector("figcaption")!.textContent).toMatch(/^รูปที่ \d+ /);
     }
+    const py = rows.slice(4);
+    expect(py.reduce((n, f) => n + f.querySelectorAll("img.rpt-py").length, 0)).toBe(1);
+    expect(py.reduce((n, f) => n + f.querySelectorAll(".rpt-error").length, 0)).toBe(2);
+    expect(py.map(f => f.querySelectorAll("figcaption").length)).toEqual([0, 0, 1]);
+    expect(py[2].querySelector("figcaption")!.textContent).toMatch(/^รูปที่ 5 /);
     expect(figs.length).toBe(5);
+    expect(figs[4].opts).toEqual({ format: "png", width: 560, height: 270, scale: 3 });
     expect(figs[0].opts).toEqual({ format: "png", width: 400, height: 520, scale: 3 });
   });
 });

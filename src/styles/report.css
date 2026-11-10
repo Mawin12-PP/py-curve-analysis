@@ -58,6 +58,8 @@
 .rpt-fig3__cell { text-align: center; font-size: 12px; }
 .rpt-fig3__cell img { width: 100%; height: auto; aspect-ratio: 400 / 520; display: block; border: 1px solid #e3e5e8; }
 .rpt-fig3__cell .rpt-error { text-align: left; min-height: 120px; }
+.rpt-fig1 { text-align: center; }
+.rpt-fig1 img.rpt-py { width: 560px; max-width: 100%; height: auto; aspect-ratio: 560 / 270; border: 1px solid #e3e5e8; }
 .rpt-fig3__label { font-weight: 600; margin-bottom: 2px; }
 .rpt-page figcaption { font-size: 12.5px; text-align: center; font-style: italic; margin-top: 6px; }
 
