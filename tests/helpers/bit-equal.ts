@@ -44,6 +44,10 @@ export function expectBitEqual(a: unknown, b: unknown, path = "$", ignore?: (pat
   if (d) throw new Error("bit mismatch at " + d);
 }
 
+/** Keys the new theme may change (spec 17): colours and fonts only. */
+export const STYLE_KEYS = new Set(["color", "font", "gridcolor", "linecolor", "zerolinecolor", "paper_bgcolor", "plot_bgcolor", "bgcolor", "bordercolor"]);
+export const ignoreStyle = (_p: string, k: string): boolean => STYLE_KEYS.has(k);
+
 function fmtv(v: unknown): string {
   if (typeof v === "number") return Object.is(v, -0) ? "-0" : String(v);
   if (typeof v === "string") return JSON.stringify(v.length > 120 ? v.slice(0, 120) + "…" : v);

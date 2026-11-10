@@ -17,6 +17,7 @@ export function showTab(name: TabName, focus = false): void {
     const panel = document.getElementById(b.getAttribute("aria-controls")!);
     if (panel) panel.hidden = !on;
     if (on && focus) b.focus();
+    if (on && typeof b.scrollIntoView === "function") b.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
   for (const cb of listeners[name] ?? []) cb();
 }

@@ -1,15 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadRef, type RefHandle } from "./helpers/ref-harness";
 import { driveApp } from "./helpers/app-harness";
-import { expectBitEqual } from "./helpers/bit-equal";
+import { expectBitEqual, ignoreStyle } from "./helpers/bit-equal";
 import { OK_SCENARIOS } from "./fixtures/scenarios";
 
 let ref: RefHandle;
 beforeAll(async () => { ref = await loadRef(); });
-
-/** Keys the new theme may change (spec 17): colours and fonts only. */
-export const STYLE_KEYS = new Set(["color", "font", "gridcolor", "linecolor", "zerolinecolor", "paper_bgcolor", "plot_bgcolor", "bgcolor", "bordercolor"]);
-export const ignoreStyle = (_p: string, k: string) => STYLE_KEYS.has(k);
 
 describe("results rendering parity with ref", () => {
   for (const s of OK_SCENARIOS) {

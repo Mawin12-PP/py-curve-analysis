@@ -31,7 +31,7 @@ export function analyse(opts: { fromRunButton: boolean }): void {
   }
   S.R = out.R;
   setStatus(out.kind, out.text);
-  if (opts.fromRunButton) showTab("results");
+  if (opts.fromRunButton){ showTab("results"); window.scrollTo({ top: 0 }); }
   render();
 }
 
