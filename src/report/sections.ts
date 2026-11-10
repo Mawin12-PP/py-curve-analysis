@@ -13,8 +13,8 @@ import { cubicSteps, deflectionSteps, linearSteps, lvInternal, polySteps, strain
 
 type Ok = Extract<MethodResult, { ok: true }>;
 
-/** Number in parentheses when negative, for substitutions like (−3.2)(0.05). */
-const Pn = (v: number) => (v < 0 || Object.is(v, -0)) ? `\\left(${T(v)}\\right)` : T(v);
+/** Substituted value in parentheses, e.g. (−3.2)(0.05), so adjacent factors never run together. */
+const Pn = (v: number) => `\\left(${T(v)}\\right)`;
 /** "+ 1.234z" / "- 1.234z" term */
 const term = (v: number, s: string) => `${v < 0 ? "-" : "+"}${T(Math.abs(v))}${s}`;
 const bm = (rows: number[][]) => `\\begin{bmatrix}${rows.map(r => r.map(T).join("&")).join("\\\\")}\\end{bmatrix}`;
@@ -76,7 +76,7 @@ function section2(d: ReportData, q: EqCounter): HTMLElement[] {
   out.push(block(q.eq(String.raw`M_i = s\,\varepsilon_i\,CF,\qquad s=${C.flip ? "-1" : "+1"}`), "rpt-eq"));
   if (st.z.length) {
     out.push(para("ตัวอย่างการแทนค่าที่ gauge ตัวที่ 1:"));
-    out.push(block(q.eq(String.raw`M_1 = ${Pn(st.sign)}${Pn(st.eps[0])}${Pn(C.cf)} = ${T(st.M[0])}\ \text{N·m}`), "rpt-eq"));
+    out.push(block(q.eq(String.raw`M_1 = ${Pn(st.sign)}${Pn(st.eps[0])}${Pn(C.cf)} = ${T(st.M[0])}\ \text{N}\cdot\text{m}`), "rpt-eq"));
   }
   out.push(table(q.tableCaption(`ค่าความเครียดและโมเมนต์ที่ตำแหน่ง gauge ของแถว ${r.row}`),
     ["i", "z<sub>i</sub> (m)", "ε<sub>i</sub> (µε)", "M<sub>i</sub> (N·m)"],
@@ -117,7 +117,8 @@ function section3(d: ReportData, q: EqCounter): HTMLElement[] {
   out.push(para("หาสัมประสิทธิ์ที่เหลือด้วยวิธีกำลังสองน้อยที่สุด (least squares) ผ่านสมการปกติ (normal equations):"));
   out.push(block(q.eq(String.raw`\min\sum_i\Big[${C.polyML ? "\\tilde r_i-a_3\\varphi_{1,i}-a_4\\varphi_{2,i}" : "r_i-a_3\\varphi_{1,i}-a_4\\varphi_{2,i}-a_5\\varphi_{3,i}"}\Big]^2
     \;\Rightarrow\;\mathbf{A}\mathbf{a}=\mathbf{b},\quad A_{jk}=\sum_i\varphi_{j,i}\varphi_{k,i},\quad b_j=\sum_i\varphi_{j,i}${C.polyML ? "\\tilde r_i" : "r_i"}`), "rpt-eq"));
-  out.push(block(q.eq(String.raw`V(z)=\frac{dM}{dz}=-F+3a_3z^2+4a_4z^3+5a_5z^4,\qquad p(z)=${sgn}\frac{d^2M}{dz^2}=${sgn}\left(6a_3z+12a_4z^2+20a_5z^3\right)`), "rpt-eq"));
+  out.push(block(q.eq(String.raw`V(z)=\frac{dM}{dz}=-F+3a_3z^2+4a_4z^3+5a_5z^4`), "rpt-eq"));
+  out.push(block(q.eq(String.raw`p(z)=${sgn}\frac{d^2M}{dz^2}=${sgn}\left(6a_3z+12a_4z^2+20a_5z^3\right)`), "rpt-eq"));
 
   out.push(heading("h3", "3.2 การแทนค่า"));
   const g = methodGuard(d, "poly");
@@ -137,7 +138,7 @@ function section3(d: ReportData, q: EqCounter): HTMLElement[] {
   out.push(block(q.eq(String.raw`V(z)=${T(a[1])}${term(3 * a[3], "z^2")}${term(4 * a[4], "z^3")}${term(5 * a[5], "z^4")}`), "rpt-eq"));
   const ps6 = C.flipP ? 1 : -1;
   out.push(block(q.eq(String.raw`p(z)=${T(ps6 * 6 * a[3])}z${term(ps6 * 12 * a[4], "z^2")}${term(ps6 * 20 * a[5], "z^3")}`), "rpt-eq"));
-  out.push(para(`ความสอดคล้องกับค่าวัด: ${q.inline(`R^2=${T(ps.R2)}`)}, ${q.inline(`\\text{RMSE}=${T(ps.RMSE)}\\ \\text{N·m}`)} (เส้นโค้งไม่จำเป็นต้องผ่านทุกจุดวัด)`));
+  out.push(para(`ความสอดคล้องกับค่าวัด: ${q.inline(`R^2=${T(ps.R2)}`)}, ${q.inline(`\\text{RMSE}=${T(ps.RMSE)}\\ \\text{N}\cdot\text{m}`)} (เส้นโค้งไม่จำเป็นต้องผ่านทุกจุดวัด)`));
   out.push(gaugeTable(q, pr, "ผลของ Polynomial ที่ตำแหน่ง gauge"));
   return out;
 }
@@ -203,7 +204,7 @@ function section5(d: ReportData, q: EqCounter): HTMLElement[] {
     ["node i", "z<sub>i</sub> (m)", "h<sub>i</sub> (m)", "u<sub>i</sub>", "w<sub>i</sub>"],
     cs.Z.map((z, i) => [String(i), X(z), i < n ? X(cs.h[i]) : "–", X(cs.u[i]), X(cs.w[i])]), { center: [0] }));
   out.push(block(q.eq(String.raw`\langle u,w\rangle=${T(cs.ipUW)},\qquad \langle w,w\rangle=${T(cs.ipWW)}`), "rpt-eq"));
-  out.push(block(q.eq(String.raw`M_k=-\frac{${T(cs.ipUW)}}{${T(cs.ipWW)}}=${T(cs.Mk)}\ \text{N·m}`), "rpt-eq"));
+  out.push(block(q.eq(String.raw`M_k=-\frac{${T(cs.ipUW)}}{${T(cs.ipWW)}}=${T(cs.Mk)}\ \text{N}\cdot\text{m}`), "rpt-eq"));
   out.push(table(q.tableCaption("ค่าโมเมนต์และ M″ ที่ node ของ Cubic spline"), ["node i", "z<sub>i</sub> (m)", "M<sub>i</sub> (N·m)", "m<sub>i</sub> = u<sub>i</sub> + M<sub>k</sub>w<sub>i</sub> (N/m)"],
     cs.Z.map((z, i) => [String(i), X(z), X(cs.MM[i]), X(cs.m[i])]), { center: [0] }));
   out.push(table(q.tableCaption("สัมประสิทธิ์ของแต่ละช่วง S(z) = c₀ + c₁t + c₂t² + c₃t³, t = z − zᵢ"),
@@ -230,7 +231,7 @@ function section6(d: ReportData, q: EqCounter): HTMLElement[] {
     const g = methodGuard(d, m);
     if (g instanceof HTMLElement) { out.push(g); return; }
     const { pr } = g, r = pr.r, P = pr.A.P, ds = deflectionSteps(pr.A.fit.Mpp, r.F, P, bc, lvInternal(r, C));
-    out.push(block(q.eq(String.raw`E_pI_p=${T(ds.EI)}\ \text{N·m}^2,\quad Y_p(L)=${T(ds.YL)}\ \text{m},\quad \Theta_p(L)=${T(ds.TL)}\ \text{rad}`), "rpt-eq"));
+    out.push(block(q.eq(String.raw`E_pI_p=${T(ds.EI)}\ \text{N}\cdot\text{m}^2,\quad Y_p(L)=${T(ds.YL)}\ \text{m},\quad \Theta_p(L)=${T(ds.TL)}\ \text{rad}`), "rpt-eq"));
     if (bc === 1) {
       out.push(block(q.eq(String.raw`\theta_0=-${Pn(ds.TL)}=${T(ds.C2)}\ \text{rad},\qquad y_0=-${Pn(ds.YL)}-${Pn(ds.C2)}${Pn(P.L)}=${T(ds.C1)}\ \text{m}`), "rpt-eq"));
     } else if (bc === 2) {

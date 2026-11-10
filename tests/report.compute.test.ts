@@ -27,7 +27,7 @@ describe("sig4 formatting", () => {
     expect(sig4Tex(43800)).toBe("4.380\\times10^{4}");
     expect(sig4Tex(0.00012346)).toBe("1.235\\times10^{-4}");
     expect(sig4Tex(0)).toBe("0");
-    expect(sig4Tex(NaN)).toBe("\\text{–}");
+    expect(sig4Tex(NaN)).toBe("\\text{--}");
   });
 });
 

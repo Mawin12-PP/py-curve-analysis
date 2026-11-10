@@ -8,6 +8,12 @@
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .rpt-title { font-size: 16px; margin: 24px 0 12px; }
 
+@media (max-width: 480px) {
+  .rpt-bar { position: static; }
+  .rpt-bar__group--end { margin-left: 0; }
+  .rpt-bar select { min-width: 0; width: 100%; }
+}
+
 /* ---------- pages ---------- */
 .rpt-wrap { --rpt-scale: 1; margin-top: 8px; }
 .rpt-wrap:empty { display: none; }
@@ -34,6 +40,9 @@
 .rpt-page p { margin: 0 0 8px; text-align: justify; }
 .rpt-meta { font-size: 13px; color: #4a4f57; margin-bottom: 14px; }
 .rpt-page .katex-display { margin: 6px 0 10px; }
+.rpt-eqrow { display: flex; align-items: center; gap: 8px; }
+.rpt-eqbody { flex: 1; min-width: 0; overflow: hidden; }
+.rpt-eqno { flex: none; width: 40px; text-align: right; font-size: 13.5px; }
 .rpt-page .katex { font-size: 1.05em; }
 .rpt-cap { font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
 .rpt-page table { border-collapse: collapse; width: 100%; font-size: 12.5px; margin: 0 0 10px; font-variant-numeric: tabular-nums; }
@@ -62,6 +71,7 @@
   .main { padding: 0 !important; max-width: none !important; }
   .rpt-wrap { height: auto !important; margin: 0 !important; }
   .rpt-stack { transform: none !important; width: auto !important; }
-  .rpt-page { box-shadow: none; margin: 0; break-after: page; page-break-after: always; }
+  /* 794×1123 px is a hair over 210×297 mm; trim so each report page fits exactly one sheet */
+  .rpt-page { box-shadow: none; margin: 0; width: 210mm; height: 296.9mm; break-after: page; page-break-after: always; }
   .rpt-page:last-child { break-after: auto; page-break-after: auto; }
 }

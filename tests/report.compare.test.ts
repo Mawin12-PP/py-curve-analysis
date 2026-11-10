@@ -53,6 +53,15 @@ describe("section 7 comparison", () => {
     for (const r of specs) expect(r.map(s => s.method)).toEqual(["poly", "lin", "cub"]);
   });
 
+  it("the three panels of a row share the value-axis range", async () => {
+    const specs = figureSpecs(await data("cub-bc1"));
+    for (const row of specs) {
+      const ranges = row.map(s => JSON.stringify((s.layout as any).xaxis.range));
+      expect(new Set(ranges).size).toBe(1);
+      expect(ranges[0]).not.toBe(undefined);
+    }
+  });
+
   it("figure data equals the results tab data", async () => {
     const d = await data("cub-bc3");
     const specs = figureSpecs(d);

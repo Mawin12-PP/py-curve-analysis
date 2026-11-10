@@ -31,7 +31,7 @@ export function sig4Text(v: number): string {
 export function sig4Tex(v: number): string {
   const p = parts(v);
   switch (p.kind) {
-    case "none": return "\\text{–}";
+    case "none": return "\\text{--}";
     case "zero": return "0";
     case "fixed": return p.s;
     case "sci": return `${p.m}\\times10^{${p.e}}`;

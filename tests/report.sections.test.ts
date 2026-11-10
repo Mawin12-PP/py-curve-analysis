@@ -47,10 +47,11 @@ describe("report sections 1–6", () => {
   });
 
   it("equation numbers are sequential", async () => {
-    await report("poly-bc1");
-    const tags = tex.filter(t => t.includes("\\tag{")).map(t => Number(/\\tag\{(\d+)\}$/.exec(t)![1]));
-    expect(tags.length).toBeGreaterThan(20);
-    expect(tags).toEqual(tags.map((_, i) => i + 1));
+    const { root } = await report("poly-bc1");
+    const nos = [...root.querySelectorAll(".rpt-eqrow > .rpt-eqno")].map(e => e.textContent);
+    expect(nos.length).toBeGreaterThan(20);
+    expect(nos).toEqual(nos.map((_, i) => `(${i + 1})`));
+    expect(root.querySelectorAll(".rpt-eqrow > .rpt-eqbody").length).toBe(nos.length);
   });
 
   it("table captions are numbered", async () => {
@@ -86,9 +87,23 @@ describe("report sections 1–6", () => {
     expect(sec3.some(c => c.classList.contains("rpt-error"))).toBe(false);
   });
 
+  it("substituted factors are always parenthesised", async () => {
+    await report("poly-bc1");
+    const a0 = tex.find(t => t.startsWith("a_0=-Fe="))!;
+    expect(a0).toMatch(/^a_0=-Fe=-\\left\([^)]+\\right\)\\left\([^)]+\\right\)=/);
+  });
+
   it("no author field", async () => {
     const { root } = await report("poly-bc1");
     expect(root.textContent).not.toContain("ผู้จัดทำ");
+  });
+
+  it("every report formula passes KaTeX strict mode (no unsupported characters)", async () => {
+    const katex = (await import("katex")).default;
+    for (const name of ["poly-bc1", "lin-flipL-flipP-flipY", "cub-bc2-h-above-e", "poly-gauge-at-0"]) {
+      await report(name);
+      for (const t of tex) expect(() => katex.renderToString(t, { strict: "error", throwOnError: true }), t).not.toThrow();
+    }
   });
 
   it("renders with real KaTeX without errors", async () => {

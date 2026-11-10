@@ -72,7 +72,7 @@ const AXES: Record<FigureKey, [string, string]> = {
 /** 5 rows (M, V, p, y, p–y) × 3 methods (poly, lin, cub). The legend is shown on the first successful method only. */
 export function figureSpecs(d: ReportData): FigureSpec[][] {
   const legendOn = METHODS.find(m => d.methods[m].ok);
-  return FIGURE_KEYS.map(key => METHODS.map(m => {
+  return FIGURE_KEYS.map(key => shareAxes(key, METHODS.map(m => {
     const r = d.methods[m];
     if (!r.ok) return { key, method: m, data: [], layout: {}, error: r.error };
     const R = r.R, [xT, yT] = AXES[key];
@@ -81,7 +81,28 @@ export function figureSpecs(d: ReportData): FigureSpec[][] {
     const layout = baseLayout(METHOD_NAME[m], xT, yT, extra, m === legendOn);
     if (key === "y") Object.assign(layout, { shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: 0, y1: 0, line: { color: THEME.ground, width: 1, dash: "dot" } }] });
     return { key, method: m, data, layout };
-  }));
+  })));
+}
+
+function extent(specs: FigureSpec[], k: "x" | "y"): [number, number] | null {
+  let lo = Infinity, hi = -Infinity;
+  for (const s of specs) for (const tr of s.data as { x?: unknown[]; y?: unknown[] }[])
+    for (const v of tr[k] ?? []) if (typeof v === "number" && Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (!(hi >= lo)) return null;
+  const pad = (hi - lo) * 0.05 || Math.abs(hi) * 0.05 || 1;
+  return [lo - pad, hi + pad];
+}
+
+/** Same value-axis range for the three methods of one row, so the panels compare directly. */
+function shareAxes(key: FigureKey, row: FigureSpec[]): FigureSpec[] {
+  const ok = row.filter(s => !s.error);
+  const xr = extent(ok, "x"), yr = key === "py" ? extent(ok, "y") : null;
+  for (const s of ok) {
+    const L = s.layout as { xaxis: object; yaxis: object };
+    if (xr) L.xaxis = { ...L.xaxis, range: xr };
+    if (yr) L.yaxis = { ...L.yaxis, range: yr };
+  }
+  return row;
 }
 
 export function renderFigure(spec: FigureSpec): Promise<string> {
