@@ -1,0 +1,66 @@
+/* ---------- report toolbar (theory tab) ---------- */
+.rpt-bar { position: sticky; top: 46px; z-index: 10; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
+  background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--ink); border-radius: var(--radius);
+  padding: 10px 14px; margin-bottom: 16px; box-shadow: var(--shadow); }
+.rpt-bar__group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.rpt-bar__group--end { margin-left: auto; }
+.rpt-bar select { width: auto; min-width: 220px; max-width: 100%; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.rpt-title { font-size: 16px; margin: 24px 0 12px; }
+
+/* ---------- pages ---------- */
+.rpt-wrap { --rpt-scale: 1; margin-top: 8px; }
+.rpt-wrap:empty { display: none; }
+.rpt-stack { width: 794px; transform: scale(var(--rpt-scale)); transform-origin: top left; }
+.rpt-page {
+  position: relative; width: 794px; height: 1123px; padding: 72px 72px 0; margin: 0 0 24px;
+  background: #fff; color: #1d2026; box-shadow: 0 1px 4px rgba(0,0,0,.14); overflow: hidden;
+  font-family: var(--font); font-size: 14.67px; line-height: 1.6;
+}
+.rpt-page__body { height: 951px; overflow: hidden; }
+.rpt-page__foot { position: absolute; left: 72px; right: 72px; bottom: 44px; height: 28px; line-height: 28px;
+  border-top: 1px solid #c9ccd1; text-align: right; font-size: 12px; color: #4a4f57; }
+.rpt-fit { overflow: hidden; }
+
+/* measuring host: laid out but invisible */
+.rpt-measure { position: absolute; left: -10000px; top: 0; width: 650px; visibility: hidden;
+  font-family: var(--font); font-size: 14.67px; line-height: 1.6; }
+
+/* ---------- content ---------- */
+.rpt h1, .rpt-page h1 { font-size: 21px; margin: 0 0 4px; line-height: 1.35; }
+.rpt-page h2 { font-size: 17.5px; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 2px solid var(--brand); line-height: 1.4; }
+.rpt-page h3 { font-size: 15.5px; margin: 14px 0 6px; line-height: 1.4; }
+.rpt-page p { margin: 0 0 8px; text-align: justify; }
+.rpt-meta { font-size: 13px; color: #4a4f57; margin-bottom: 14px; }
+.rpt-page .katex-display { margin: 6px 0 10px; }
+.rpt-page .katex { font-size: 1.05em; }
+.rpt-cap { font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+.rpt-page table { border-collapse: collapse; width: 100%; font-size: 12.5px; margin: 0 0 10px; font-variant-numeric: tabular-nums; }
+.rpt-page th, .rpt-page td { border: 1px solid #c9ccd1; padding: 3px 6px; text-align: right; }
+.rpt-page th { background: #f1f2f4; font-weight: 600; text-align: center; }
+.rpt-page td:first-child { text-align: left; }
+.rpt-page td.c, .rpt-page th.c { text-align: center; }
+.rpt-note { font-size: 12px; color: #4a4f57; margin: -4px 0 10px; }
+.rpt-error { border: 1px solid var(--err-line); border-left: 4px solid var(--err); background: var(--err-soft); color: var(--err);
+  padding: 8px 10px; font-size: 12.5px; white-space: pre-line; margin: 4px 0 10px; }
+.rpt-fig3 { margin: 4px 0 12px; }
+.rpt-fig3__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: start; }
+.rpt-fig3__cell { text-align: center; font-size: 12px; }
+.rpt-fig3__cell img { width: 100%; height: auto; display: block; border: 1px solid #e3e5e8; }
+.rpt-fig3__cell .rpt-error { text-align: left; min-height: 120px; }
+.rpt-fig3__label { font-weight: 600; margin-bottom: 2px; }
+.rpt-page figcaption { font-size: 12.5px; text-align: center; font-style: italic; margin-top: 6px; }
+
+/* ---------- print: only the report pages ---------- */
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { background: #fff !important; }
+  .appbar, .tabs, .statusbar, .appfoot, #rptBar, #eqs, .rpt-title,
+  #panel-input, #panel-params, #panel-results { display: none !important; }
+  #panel-theory { display: block !important; }
+  .main { padding: 0 !important; max-width: none !important; }
+  .rpt-wrap { height: auto !important; margin: 0 !important; }
+  .rpt-stack { transform: none !important; width: auto !important; }
+  .rpt-page { box-shadow: none; margin: 0; break-after: page; page-break-after: always; }
+  .rpt-page:last-child { break-after: auto; page-break-after: auto; }
+}
